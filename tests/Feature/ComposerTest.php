@@ -38,17 +38,17 @@ function boxOfficeSuitePackages(string $section): array
     return $suite;
 }
 
-it('requires exactly Guardian 3.2, Keen 4 and Keystone 3 among the suite packages (AC 3)', function (): void {
+it('requires exactly Guardian 4, Keen 4 and Keystone 4 among the suite packages (AC 3)', function (): void {
     $suite = boxOfficeSuitePackages('require');
 
     expect(array_keys($suite))->toBe(['refactor-circus/guardian', 'refactor-circus/keen', 'refactor-circus/keystone'])
-        ->and($suite['refactor-circus/guardian'])->toBe('^3.2')
+        ->and($suite['refactor-circus/guardian'])->toBe('^4.0')
         ->and($suite['refactor-circus/keen'])->toBe('^4.0')
-        ->and((string) $suite['refactor-circus/keystone'])->toMatch('/^\^3\.0(\.\d+)?$/');
+        ->and($suite['refactor-circus/keystone'])->toBe('^4.0');
 });
 
-it('installs Roster and Impex for development only', function (string $package): void {
-    expect(boxOfficeComposer('require-dev'))->toHaveKey($package)
+it('installs Roster 4 and Impex 4 for development only', function (string $package): void {
+    expect(boxOfficeComposer('require-dev')[$package] ?? null)->toBe('^4.0')
         ->and(boxOfficeComposer('require'))->not->toHaveKey($package);
 })->with(['refactor-circus/roster', 'refactor-circus/impex']);
 

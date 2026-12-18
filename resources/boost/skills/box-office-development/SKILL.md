@@ -19,7 +19,7 @@ Use this skill when a Laravel application needs to take payments with `refactor-
 
 ### 1. Inspect the Laravel app context
 
-- confirm `refactor-circus/box-office` is installed with its migrations and Keen's published (`vendor:publish --tag=keen-migrations`, `box-office-migrations`) and run; v0.1 needs Guardian's approvals release (`refactor-circus/guardian` `^3.2`)
+- confirm `refactor-circus/box-office` is installed with its migrations and Keen's published (`vendor:publish --tag=keen-migrations`, `box-office-migrations`) and run; v0.1 needs Guardian 4 (`refactor-circus/guardian` `^4.0`), the release with action approvals
 - check `config/box-office.php`: `default_gateway`, `gateways.adyen` credentials and webhook HMAC keys (from the environment, never committed), `payables`, `payers`, `encryption.key`
 - check a queue worker and `schedule:run` run in production (`box-office:dispatch-pending` every five minutes)
 

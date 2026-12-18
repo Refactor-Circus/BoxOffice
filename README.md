@@ -23,9 +23,7 @@ php artisan vendor:publish --tag=box-office-migrations
 php artisan migrate
 ```
 
-BoxOffice requires [Keystone](https://github.com/Refactor-Circus/Keystone), Keen and Guardian, and installs them with itself. It does not load its migrations itself: publish them (and Keen's, and Guardian's as Guardian's README says) and `migrate` runs them with your own. Set `box-office.tables` and `box-office.database.connection` before migrating if you want other names or another database.
-
-> **v0.1 needs Guardian's approvals release.** BoxOffice requires `refactor-circus/guardian` `^3.2`, the release that ships action approvals (`Approvals::define()`, `Approvals::run()`, the MCP approval concern). Until Guardian tags it, BoxOffice installs only against a local Guardian checkout of that branch.
+BoxOffice requires [Keystone](https://github.com/Refactor-Circus/Keystone) `^4.0`, Keen `^4.0` and Guardian `^4.0` (the release with action approvals), and installs them with itself. It does not load its migrations itself: publish them (and Keen's, and Guardian's as Guardian's README says) and `migrate` runs them with your own. Set `box-office.tables` and `box-office.database.connection` before migrating if you want other names or another database.
 
 The API signs in with Passport by default (`box-office.routes.middleware` is `['api', 'auth:api']`); run Passport's one-time install if your app has not. BoxOffice's jobs run on your queue (`box-office.queue`) and its sweeps on your scheduler (see [Schedule](#schedule)): run a queue worker and `schedule:run` in production.
 

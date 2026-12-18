@@ -13,7 +13,8 @@ use RefactorCircus\BoxOffice\Tests\Fixtures\Payables\Payments;
 
 /*
  * AC 28 (B-10): with the approval gate off, BoxOffice never holds one of
- * its own transactions open while it calls the gateway.
+ * its own transactions open while it calls the gateway. With it on, see
+ * tests/Approvals/GatewayTransactionsTest.php.
  */
 
 beforeEach(function (): void {

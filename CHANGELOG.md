@@ -1,25 +1,8 @@
 # Release Notes
 
-## [Unreleased](https://github.com/refactor-circus/box-office/compare/v0.1.0...main)
+## [Unreleased](https://github.com/refactor-circus/box-office/commits/main)
 
-### Changed
-
-- Requires Keen 4. Keen's history route (`GET /box-office/history`) and `list-box-office-history-tool` are now BoxOffice's own opt-in, under `box-office.keen.history.routes` and `box-office.keen.history.mcp` (strict booleans, both on); a guest never reads the history. Redaction is per model (`redactFor()`).
-
-### Added
-
-- Operator reads `GET follow-ups` and `GET recoveries` (`FollowUpResource`, `RecoveryResource`), behind the new `box-office.operations.view` ability.
-- `@refactor-circus/box-office-client`, a typed TypeScript client generated from `openapi.json` (`composer client:generate`), stamped with the document's hash.
-- The Atrium module (`extra.atrium`, built into `dist/atrium/`): payments with captures, refunds, disputes, timeline, follow-ups and recovery runs; capture, void and refund through Guardian's approval flow; payment methods per payer; the webhook inbox with replay; follow-ups and recovery runs; three dashboard widgets.
-
-### Fixed
-
-- `openapi.json` types JSON object bodies (`gateway_payload`, 3-D Secure `payload`, `payable`) as objects, and lists the approval problem's `approval` fields.
-
-
-## [v0.1.0](https://github.com/refactor-circus/box-office/releases/tag/v0.1.0) - Unreleased
-
-Initial pre-release: gateway-agnostic payments for the Refactor Circus suite.
+To be released as v0.1.0, the first release: gateway-agnostic payments for the Refactor Circus suite.
 
 ### Added
 
@@ -33,6 +16,10 @@ Initial pre-release: gateway-agnostic payments for the Refactor Circus suite.
 - Console commands `box-office:dispatch-pending`, `box-office:inspect`, `box-office:webhooks`, `box-office:webhooks:replay`, `box-office:webhooks:prune`, `box-office:idempotency:prune`, `box-office:encryption:rotate`, `box-office:recover`, `box-office:release-claims`, and their schedule.
 - The JSON API (`box-office.*` routes, RFC 9457 problem documents) described by `openapi.json` (`composer openapi:generate`), the MCP server `BoxOfficeServer` with eight read and five write tools, Guardian action approvals (`box-office.payment.create`, `box-office.payment.capture`, `box-office.payment.cancel`, `box-office.refund.create`, `box-office.method.delete`), Keen audit history and twelve `box-office.*` abilities.
 - `Support\Analytics\PaymentProperties` for hosts that track BoxOffice's events with Spotlight.
+- Keen 4 history: Keen's history route (`GET /box-office/history`) and `list-box-office-history-tool` are BoxOffice's own opt-in, under `box-office.keen.history.routes` and `box-office.keen.history.mcp` (strict booleans, both on); a guest never reads the history. Redaction is per model (`redactFor()`).
+- Operator reads `GET follow-ups` and `GET recoveries` (`FollowUpResource`, `RecoveryResource`), behind the new `box-office.operations.view` ability.
+- `@refactor-circus/box-office-client`, a typed TypeScript client generated from `openapi.json` (`composer client:generate`), stamped with the document's hash.
+- The Atrium module (`extra.atrium`, built into `dist/atrium/`): payments with captures, refunds, disputes, timeline, follow-ups and recovery runs; capture, void and refund through Guardian's approval flow; payment methods per payer; the webhook inbox with replay; follow-ups and recovery runs; three dashboard widgets.
 
 ### Migrations
 
@@ -47,4 +34,4 @@ Publish with `php artisan vendor:publish --tag=box-office-migrations` (table nam
 
 ### Requires
 
-- `refactor-circus/keystone` `^3.0.1`, `refactor-circus/keen` `^3.0` and `refactor-circus/guardian` `^3.2` (the action approvals release, not tagged yet).
+- `refactor-circus/keystone` `^4.0`, `refactor-circus/keen` `^4.0` and `refactor-circus/guardian` `^4.0` (action approvals, whose `Approvals::run()` uses the approval and commits before BoxOffice's work calls the gateway). Develops against `refactor-circus/roster` `^4.0` and `refactor-circus/impex` `^4.0`.

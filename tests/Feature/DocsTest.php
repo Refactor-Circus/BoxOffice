@@ -171,23 +171,24 @@ it('says the Adyen paths are verified only against faked HTTP', function (): voi
         ->toContain('MySQL');
 });
 
-it('defers the Atrium module and the TypeScript client to v0.2 on the roadmap (AC 65)', function (): void {
+it('ships the Atrium module and the TypeScript client in v0.1 on the roadmap, against tagged Guardian', function (): void {
     expect(boxOfficeDoc('docs/agent/product/roadmap.md'))
-        ->toContain('## v0.2')
+        ->toContain('## v0.1')
         ->toContain('Atrium module')
         ->toContain('TypeScript client')
-        ->toContain('Guardian release')
+        ->not->toContain('Guardian release pin')
+        ->not->toContain('## v0.2')
         ->toContain('settled_at');
 });
 
-it('lists every migration in the v0.1.0 CHANGELOG section', function (): void {
+it('lists every migration in the CHANGELOG section to be released as v0.1.0', function (): void {
     $changelog = boxOfficeDoc('CHANGELOG.md');
 
     foreach ((array) glob(dirname(__DIR__, 2).'/database/migrations/*.php') as $migration) {
         expect($changelog)->toContain('`'.basename((string) $migration).'`');
     }
 
-    expect($changelog)->toContain('## [v0.1.0]');
+    expect($changelog)->toContain('To be released as v0.1.0');
 });
 
 it('replaces the Boost skill placeholder', function (): void {

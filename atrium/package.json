@@ -11,7 +11,7 @@
   },
   "devDependencies": {
     "@nuxt/ui": "4.1.0",
-    "@refactor-circus/atrium": "github:refactor-circus/atrium#71c347dd9be4c39da38fa43f0fdec7f84e96ea76&path:ui/sdk",
+    "@refactor-circus/atrium": "file:../../Atrium--2026-12-18-1804-integration-fixtures-for-new-screens-kee/ui/sdk",
     "@types/node": "24.19.2",
     "@unhead/vue": "2.1.18",
     "@vue/test-utils": "2.6.0",
