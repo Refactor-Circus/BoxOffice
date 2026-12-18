@@ -16,8 +16,8 @@ depends on: 1
 files: src/Domains/Gateway/**, lang/en/adyen.php, tests/Unit/Gateway/**, tests/Feature/Gateway/**, tests/Fixtures/Adyen/**
 criteria: 4, 17 (driver side), 39, 40, 41, 73 (Adyen vectors, URL/environment, result mapping, refusal messages)
 
-- [ ] 2.1 Write tests: GatewayManager resolution and extend(); Fake driver scripting and assertions; Adyen URL/environment rules, request mapping (CIT/MIT, manual capture, stored method, enhanced data drop), result mapping table, transient retry with the same idempotency key, refusal messages, notification HMAC (published vectors), token webhook body HMAC, live flag, merchant filtering, item count, acknowledgement; conformance suite run against Fake and Adyen (faked HTTP)
-- [ ] 2.2 Implement contracts, Data, GatewayManager, FakeGateway (+ fakeWebhook builder), AdyenGateway, AdyenEnvironment, AdyenNotificationParser, AdyenRefusalMessages, Testing\GatewayConformance
+- [x] 2.1 Write tests: GatewayManager resolution and extend(); Fake driver scripting and assertions; Adyen URL/environment rules, request mapping (CIT/MIT, manual capture, stored method, enhanced data drop), result mapping table, transient retry with the same idempotency key, refusal messages, notification HMAC (published vectors), token webhook body HMAC, live flag, merchant filtering, item count, acknowledgement; conformance suite run against Fake and Adyen (faked HTTP)
+- [x] 2.2 Implement contracts, Data, GatewayManager, FakeGateway (+ fakeWebhook builder), AdyenGateway, AdyenEnvironment, AdyenNotificationParser, AdyenRefusalMessages, Testing\GatewayConformance
 - [ ] 2.3 Run composer test:unit; all green
 
 ## Group 3: Idempotency

@@ -71,6 +71,9 @@ return [
     |
     | fake: A scripted in-memory gateway for tests and local development
     |       (BoxOffice::fake()). It never leaves the process.
+    |   webhook_secret: signs and verifies its notifications
+    |       (BoxOffice::fakeWebhook()); like any gateway, its webhook
+    |       answers 503 until one is set.
     |
     */
 
@@ -98,6 +101,7 @@ return [
 
         'fake' => [
             'driver' => 'fake',
+            'webhook_secret' => env('BOX_OFFICE_FAKE_WEBHOOK_SECRET'),
         ],
     ],
 

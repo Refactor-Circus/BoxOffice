@@ -1,0 +1,9 @@
+{
+  "additionalData": { "cardSummary": "0002" },
+  "pspReference": "V4HZ4RBFJGXXGN82",
+  "refusalReason": "Expired Card",
+  "refusalReasonCode": "6",
+  "resultCode": "Refused",
+  "amount": { "currency": "USD", "value": 1000 },
+  "merchantReference": "pay_01conformance"
+}

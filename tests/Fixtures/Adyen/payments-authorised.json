@@ -1,0 +1,20 @@
+{
+  "additionalData": {
+    "cardSummary": "1111",
+    "expiryDate": "3/2030",
+    "paymentMethod": "visa",
+    "fundingSource": "CREDIT",
+    "issuerCountry": "NL",
+    "cardBin": "411111",
+    "cardHolderName": "J. Smith",
+    "paymentAccountReference": "V0010013018036776997406844475",
+    "networkTxReference": "583467001101296",
+    "recurring.recurringDetailReference": "M5N7TQ4TG5PFWR50",
+    "recurring.shopperReference": "cus_01conformance"
+  },
+  "pspReference": "QFQTPCQ8HXSKGK82",
+  "resultCode": "Authorised",
+  "amount": { "currency": "USD", "value": 1000 },
+  "merchantReference": "pay_01conformance",
+  "paymentMethod": { "brand": "visa", "type": "scheme" }
+}

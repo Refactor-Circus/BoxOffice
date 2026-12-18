@@ -1,0 +1,17 @@
+{
+  "pspReference": "NC6HT9CRT65ZGN82",
+  "resultCode": "Authorised",
+  "amount": { "currency": "USD", "value": 1000 },
+  "merchantReference": "pay_01conformance",
+  "paymentMethod": { "brand": "visa", "type": "scheme" },
+  "tokenization": {
+    "shopperReference": "cus_01conformance",
+    "storedPaymentMethodId": "M5N7TQ4TG5PFWR50",
+    "type": "created"
+  },
+  "additionalData": {
+    "cardSummary": "1111",
+    "expiryDate": "03/2030",
+    "networkTxReference": "583467001101296"
+  }
+}

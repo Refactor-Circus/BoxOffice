@@ -1,0 +1,7 @@
+{
+  "additionalData": { "cardSummary": "1111", "expiryDate": "3/2030", "paymentMethod": "visa" },
+  "pspReference": "VJ8TDQJGQ4GXGN82",
+  "resultCode": "Authorised",
+  "amount": { "currency": "USD", "value": 1000 },
+  "merchantReference": "pay_01conformance"
+}

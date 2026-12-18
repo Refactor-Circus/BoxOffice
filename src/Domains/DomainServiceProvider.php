@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RefactorCircus\BoxOffice\Domains;
 
 use Illuminate\Support\ServiceProvider;
+use RefactorCircus\BoxOffice\Domains\Gateway\GatewayServiceProvider;
 use RefactorCircus\BoxOffice\Domains\Idempotency\IdempotencyServiceProvider;
 
 /**
@@ -24,6 +25,7 @@ class DomainServiceProvider extends ServiceProvider
      * @var list<class-string<ServiceProvider>>
      */
     private array $providers = [
+        GatewayServiceProvider::class,
         IdempotencyServiceProvider::class,
     ];
 
