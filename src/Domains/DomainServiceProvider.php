@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RefactorCircus\BoxOffice\Domains;
 
 use Illuminate\Support\ServiceProvider;
+use RefactorCircus\BoxOffice\Domains\Idempotency\IdempotencyServiceProvider;
 
 /**
  * Registers each domain's own service provider, in a loop, so a domain's
@@ -22,7 +23,9 @@ class DomainServiceProvider extends ServiceProvider
      *
      * @var list<class-string<ServiceProvider>>
      */
-    private array $providers = [];
+    private array $providers = [
+        IdempotencyServiceProvider::class,
+    ];
 
     public function register(): void
     {

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use RefactorCircus\BoxOffice\Exceptions\BoxOfficeException;
 use RefactorCircus\BoxOffice\Support\Tables;
+use RefactorCircus\Keystone\Actions\Action;
+use RefactorCircus\Keystone\Contracts\ActionFinishedEvent;
+use RefactorCircus\Keystone\Contracts\ActionStartingEvent;
 use RefactorCircus\Keystone\Contracts\ModelLifecycleEvent;
 use RefactorCircus\Keystone\Testing\Arch;
 
@@ -64,11 +67,37 @@ arch('domain models are final')
     ->classes()
     ->toBeFinal();
 
-arch('lifecycle events are final and carry their model')
+arch('events are final')
     ->expect(Arch::domainNamespaces('RefactorCircus\BoxOffice', BOX_OFFICE_DOMAINS, 'Events'))
     ->classes()
+    ->toBeFinal();
+
+arch('every event is a lifecycle event or one half of an action pair')
+    ->expect(fn (): array => array_values(array_filter(
+        Arch::domainClasses('RefactorCircus\BoxOffice', BOX_OFFICE_DOMAINS, 'Events'),
+        fn (string $event): bool => ! is_subclass_of($event, ModelLifecycleEvent::class)
+            && ! is_subclass_of($event, ActionStartingEvent::class)
+            && ! is_subclass_of($event, ActionFinishedEvent::class),
+    )))
+    ->toBeEmpty();
+
+arch('actions are final')
+    ->expect(Arch::domainNamespaces('RefactorCircus\BoxOffice', BOX_OFFICE_DOMAINS, 'Actions'))
+    ->classes()
     ->toBeFinal()
-    ->toImplement(ModelLifecycleEvent::class);
+    ->toExtend(Action::class);
+
+arch('action input validates itself')
+    ->expect(fn (): array => Arch::dataWithoutRules(Arch::domainClasses('RefactorCircus\BoxOffice', BOX_OFFICE_DOMAINS, 'Data')))
+    ->toBeEmpty();
+
+arch('every action dispatches a starting and a finished event')
+    ->expect(fn (): array => Arch::actionEventGaps(BOX_OFFICE_DOMAINS.'/*/Actions/*.php'))
+    ->toBeEmpty();
+
+arch('actions write inside a transaction')
+    ->expect(fn (): array => Arch::writesOutsideTransactions(BOX_OFFICE_DOMAINS.'/*/Actions/*.php'))
+    ->toBeEmpty();
 
 arch('exceptions descend from BoxOfficeException')
     ->expect('RefactorCircus\BoxOffice\Exceptions')

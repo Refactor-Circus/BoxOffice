@@ -55,3 +55,41 @@ One section per task group: what was built, decisions taken (delegated; "decided
 - `BoxOfficeAbilities::name('refund_payment')` etc.; base request `holds($key)`; base policy `holds()`, `isPayer()`, `allowsOnParent()`.
 - `Domains\DomainServiceProvider::$providers` is empty: add each domain provider when it gains routes or bindings.
 - `PaymentFactory::status(PaymentStatus)`, `amount(int, string)`, `forPayer(Model)`; `CustomerFactory|ConsentFactory|MethodFactory|MethodSetupFactory::forPayer(Model)`; Pest helper `user()`.
+
+## Group 3: Idempotency
+
+### What shipped
+
+- **Middleware** `Idempotency\Http\Middleware\RequireIdempotency`, alias `box-office.idempotent` (`RequireIdempotency::ALIAS`), registered by `Idempotency\IdempotencyServiceProvider` (added to `DomainServiceProvider::$providers`). Acts on `POST` and `DELETE` only. Missing header: 400 `idempotency_key_missing` while `box-office.idempotency.required`, else pass-through. Key not 1–255 visible ASCII (`[\x21-\x7E]`): 400 `idempotency_key_invalid`. Then `IdempotencyGuard` runs the request; a replay answers the stored status, `Content-Type`, `Location` and body plus `Idempotent-Replayed: true`. The first response is returned as the original object.
+- **Core** `Idempotency\Services\IdempotencyGuard::run(string $actorKey, string $routeName, string $idempotencyKey, string $fingerprint, Closure(): IdempotentResponse $operation): IdempotentResponse` (reserve → run → complete or release; replay; throws `IdempotencyKeyReusedException` 422 / `IdempotencyInProgressException` 409). Shared by the middleware and, later, the MCP write tools. `Support\IdempotentResponse` (status, headers, body, replayed).
+- **Context** `Idempotency\Services\IdempotencyContext`, bound `scoped`: `idempotencyKey()`, `requestKey()` (random when no key was sent), `markExecuting()`/`isExecuting()`, `recordResource(type, id)`/`resource()`, `begin()`, `reset()`.
+- **Actions** (Keystone `Action`, event pairs, writes in `Tables::db()->transaction()`): `ReserveIdempotencyKeyAction(ReserveIdempotencyKeyData): IdempotencyKeyModel` (`insertOrIgnore` on unique `scope,key`, then reads the row; `wasRecentlyCreated` tells whether this call reserved it; `expires_at = now + retention_hours`), `CompleteIdempotencyKeyAction(IdempotencyKeyModel, CompleteIdempotencyKeyData): IdempotencyKeyModel`, `ReleaseIdempotencyKeyAction(IdempotencyKeyModel): void` (deletes), `PruneIdempotencyKeysAction(?CarbonInterface $now = null): int`. Events `IdempotencyKey{Reserving,Reserved,Completing,Completed,Releasing,Released}ActionEvent`, `IdempotencyKeys{Pruning,Pruned}ActionEvent`.
+- **Support** `Support\Fingerprint::of(method, routeName, parameters, body, ?secret)` and `canonical(mixed)`; `Support\RequestKey::for(actor, route, key)`, `scope(actor, route)`, `random()`, `isValidIdempotencyKey()`; `Support\ActorKey::of(mixed $user)`.
+- **Problems** `Idempotency\Exceptions\{IdempotencyKeyMissingException (400), IdempotencyKeyInvalidException (400), IdempotencyKeyReusedException (422), IdempotencyInProgressException (409, `Retry-After: 1`, extension `abandoned`)}`; title `idempotency_key_invalid` appended to `lang/en/problems.php`.
+- **Tests** `tests/Unit/FingerprintTest.php` (framework-free), `tests/Feature/Idempotency/RequireIdempotencyTest.php` (throwaway routes `box-office.test.idempotency.*` behind `auth:api` + the middleware, handled by the fixture `Fixtures/IdempotencyProbeRequest`, a real package `Request` that counts executions), `tests/Feature/Idempotency/PruneIdempotencyKeysTest.php`. PHPStan (src) and Pint clean; the suite was not run by this group (parallel wave; the orchestrator runs it).
+
+### Decisions (decided during build, pending owner review)
+
+- **"Failed before execution"**: the package base `Http\Requests\Request` overrides `validateResolved()` to call `IdempotencyContext::markExecuting()` once authorization and validation passed (an override of `validateResolved` rather than `passedValidation`, so subclasses overriding `passedValidation` cannot lose it). The guard releases the key when the response is 401 or 403 (always: authorization failures never come from inside an action), or any other 4xx while not yet executing (validation, 404, ...). Everything else, including a domain-guard 422 raised by the action and any 5xx, is stored and replayed (Stripe). A route whose request does not extend the base request (a host route) should call `markExecuting()` itself, otherwise its own 4xx answers are released.
+- **Exceptions thrown out of the operation** (MCP tools; HTTP exceptions are rendered before the middleware sees them): released when thrown before execution or when an authorization/authentication exception; otherwise the lock stays (abandoned → 409 until pruned), because the work may have reached the gateway.
+- **Order of checks on a held key**: fingerprint first (422 `idempotency_key_reused`), then lock (409), then replay.
+- **Abandoned lock** = `locked_at` older than `lock_seconds`; it answers 409 like a running one, with `abandoned: true` in the problem and the same `Retry-After: 1`.
+- **Expired but unpruned keys** still count as held (replay / 409) until pruned; the record's `request_key` protects after pruning.
+- **Prune** deletes rows with `expires_at <= now`, plus locked rows whose `locked_at` is older than `retention_hours` (in case retention was shortened after they were written).
+- **Scope** = `sha256("{actor}:{route name}")`; **request key** = `sha256("{actor}:{route name}:{key}")`; **actor** = morph class + key, another `Authenticatable`'s class + identifier, or `guest` (shared by all guests: don't wrap guest routes). Unnamed routes use `"{METHOD} {uri}"` as the route name.
+- **No key while `required` is off**: the request runs without idempotency and `IdempotencyContext::requestKey()` is a random sha256, so the record is simply created.
+- **Fingerprint**: HMAC key is `app.key` (base64-decoded when `base64:`), method upper-cased, route parameters as the URL gave them (`originalParameters()`, never bound models), body = JSON body or form fields (no query string, no files); canonical JSON adds `JSON_PRESERVE_ZERO_FRACTION` so `1.0` and `1` differ. An empty JSON object and an empty list canonicalise alike (`[]`).
+- **Stored headers**: `Content-Type` and `Location` only. **Resource**: actions call `IdempotencyContext::recordResource(type, public_id)`; the guard stores it in `resource_type`/`resource_id`.
+- **Reserve** uses a query-builder `insertOrIgnore`, so the row's `creating/created` model events do not fire for it; the action events do.
+
+### Deviations
+
+- Touched files outside the group list: `src/Http/Requests/Request.php` (the `validateResolved()` hook), `src/Domains/DomainServiceProvider.php` (provider), `lang/en/problems.php` (one title), `tests/ArchTest.php` (the events rule now accepts action events, and action rules were added: actions final and extending Keystone `Action`, Data with rules, event pairs, writes in transactions).
+- The `box-office:idempotency:prune` command and its hourly schedule (AC 15) are not built here, only the action; the commands group adds them.
+
+### For later groups
+
+- Wrap every mutating route with `RequireIdempotency::ALIAS` after the auth middleware (`['auth:api', 'box-office.idempotent']` or via the domain route group).
+- Creating actions read `app(IdempotencyContext::class)->requestKey()` for `request_key` and look up an existing record by it before creating one (AC 16); call `recordResource('payment', $payment->public_id)`.
+- MCP write tools: build `ActorKey::of($user)`, use the tool name as route name, `Fingerprint::of('POST', $toolName, [], $arguments-without-idempotency_key)`, and call `IdempotencyGuard::run(...)` with a closure that returns an `IdempotentResponse` (e.g. 200 + JSON of the tool result); the guard fills the context the same way. The tool should call `markExecuting()` once its own authorization and validation passed.
+- The arch rule "every action dispatches a starting and a finished event" applies to all `Actions/*.php`; read actions (spec: no events) will need an exclusion list in `tests/ArchTest.php`.

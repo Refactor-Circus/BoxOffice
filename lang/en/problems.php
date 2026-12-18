@@ -11,6 +11,7 @@ return [
     'validation_error' => 'The request is not valid.',
     'currency_mismatch' => 'The currency does not match.',
     'idempotency_key_missing' => 'An Idempotency-Key header is required.',
+    'idempotency_key_invalid' => 'The Idempotency-Key header is not valid.',
     'idempotency_key_reused' => 'The Idempotency-Key was used for a different request.',
     'idempotency_in_progress' => 'A request with this Idempotency-Key is still in progress.',
     'payment_declined' => 'The payment was declined.',

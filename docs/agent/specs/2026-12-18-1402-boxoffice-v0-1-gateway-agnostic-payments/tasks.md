@@ -25,8 +25,8 @@ depends on: 1
 files: src/Domains/Idempotency/**, tests/Unit/FingerprintTest.php, tests/Feature/Idempotency/**
 criteria: 14, 15 (action), 16 (request key helper), 73 (fingerprint canonicalisation)
 
-- [ ] 3.1 Write tests: missing key 400, invalid key, replay with Idempotent-Replayed, fingerprint mismatch 422, in-progress 409 with Retry-After, release on validation/authorization failure, abandoned lock stays 409, actor and route scoping, prune; fingerprint canonicalisation unit test
-- [ ] 3.2 Implement RequireIdempotency middleware, Reserve/Complete/Release/PruneIdempotencyKeys actions and events, Fingerprint, RequestKey
+- [x] 3.1 Write tests: missing key 400, invalid key, replay with Idempotent-Replayed, fingerprint mismatch 422, in-progress 409 with Retry-After, release on validation/authorization failure, abandoned lock stays 409, actor and route scoping, prune; fingerprint canonicalisation unit test
+- [x] 3.2 Implement RequireIdempotency middleware, Reserve/Complete/Release/PruneIdempotencyKeys actions and events, Fingerprint, RequestKey
 - [ ] 3.3 Run composer test:unit; all green
 
 ## Group 4: Payers, payables and the payment lifecycle
