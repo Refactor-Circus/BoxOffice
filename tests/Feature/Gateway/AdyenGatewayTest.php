@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\Request;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use RefactorCircus\BoxOffice\Domains\Gateway\Contracts\CreatesCustomers;
@@ -129,6 +131,51 @@ it('answers unknown when the connection failed after sending', function (): void
     Http::fake(['*' => Http::failedConnection('cURL error 28: Operation timed out after 30001 milliseconds with 0 bytes received')]);
 
     expect(adyen()->authorize(adyenPayment(), 'pay_01')->outcome)->toBe(GatewayOutcome::Unknown);
+});
+
+it('times out after the shipped 5 s to connect and 30 s in all, and follows no redirect', function (): void {
+    /** @var list<array<string, mixed>> $options */
+    $options = [];
+
+    Http::fake(function (Request $request, array $sent) use (&$options) {
+        $options[] = $sent;
+
+        return Http::response('', 302, ['Location' => 'https://elsewhere.example/payments']);
+    });
+
+    $result = adyen()->authorize(adyenPayment(), 'pay_01');
+
+    expect(config('box-office.gateways.adyen.timeout'))->toBe(['connect' => 5, 'request' => 30])
+        ->and($options)->toHaveCount(1)
+        ->and($options[0]['connect_timeout'] ?? null)->toBe(5)
+        ->and($options[0]['timeout'] ?? null)->toBe(30)
+        ->and($options[0]['allow_redirects'] ?? null)->toBeFalse()
+        ->and($result->outcome)->not->toBe(GatewayOutcome::Authorised);
+
+    Http::assertSentCount(1);
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'elsewhere.example'));
+});
+
+it('never logs what it sends or what Adyen answers', function (): void {
+    $logged = [];
+    Event::listen(MessageLogged::class, function (MessageLogged $message) use (&$logged): void {
+        $logged[] = $message->message;
+    });
+
+    Http::fake(['*' => Http::sequence()
+        ->push(AdyenFixtures::json('payments-authorised'))
+        ->push(AdyenFixtures::json('payments-refused'))
+        ->push(AdyenFixtures::json('error-422-validation'), 422)
+        ->push(AdyenFixtures::json('error-500'), 500)
+        ->push(AdyenFixtures::json('error-500'), 500)]);
+
+    foreach (['authorised', 'refused', 'invalid', 'failed'] as $answer) {
+        adyen()->authorize(adyenPayment('payer@example.com'), 'pay_'.$answer);
+    }
+
+    adyen()->refund('PSP', Money::of(1, 'USD'), null, 're_01');
+
+    expect($logged)->toBe([]);
 });
 
 it('calls live only in production with a valid prefix', function (): void {

@@ -7,6 +7,7 @@ use RefactorCircus\BoxOffice\Domains\Gateway\Contracts\CapturesPayments;
 use RefactorCircus\BoxOffice\Domains\Gateway\Data\GatewayCapabilities;
 use RefactorCircus\BoxOffice\Domains\Gateway\Data\OperationResult;
 use RefactorCircus\BoxOffice\Domains\Gateway\Exceptions\GatewayUnavailableException;
+use RefactorCircus\BoxOffice\Domains\Idempotency\Models\IdempotencyKeyModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Actions\RecordCaptureResultAction;
 use RefactorCircus\BoxOffice\Domains\Payment\Data\CaptureResult;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\CaptureStatus;
@@ -195,6 +196,23 @@ it('captures once for a repeated Idempotency-Key', function (): void {
 
     expect($second->json('data.id'))->toBe($first->json('data.id'))
         ->and($this->gateway->sent('capture'))->toHaveCount(1);
+});
+
+it('never captures twice for a key once its stored response has expired', function (): void {
+    $payment = Operations::authorised($this->payer);
+
+    $first = Operations::capture($this->payer, $payment, ['amount' => Operations::amount(500)], 'capture-2')->assertCreated();
+
+    // The stored response is gone; the capture's request key still finds it.
+    IdempotencyKeyModel::query()->delete();
+
+    Operations::capture($this->payer, $payment, ['amount' => Operations::amount(500)], 'capture-2')
+        ->assertCreated()
+        ->assertJsonPath('data.id', $first->json('data.id'));
+
+    expect($this->gateway->sent('capture'))->toHaveCount(1)
+        ->and(CaptureModel::query()->count())->toBe(1)
+        ->and($payment->refresh()->amount_captured_minor)->toBe(500);
 });
 
 it('answers operation_not_supported when the gateway cannot capture', function (): void {

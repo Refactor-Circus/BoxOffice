@@ -18,13 +18,20 @@ use RefactorCircus\BoxOffice\Domains\Payment\Actions\ExpirePaymentSessionsAction
 use RefactorCircus\BoxOffice\Domains\Payment\Actions\RecordPaymentResultAction;
 use RefactorCircus\BoxOffice\Domains\Payment\Actions\ResolveUnknownPaymentsAction;
 use RefactorCircus\BoxOffice\Domains\Payment\Data\PaymentResult;
+use RefactorCircus\BoxOffice\Domains\Payment\Data\PaymentSnapshot;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\PaymentStatus;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\ResultOutcome;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCanceledActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCancelRequestedActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCapturedActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentFailedActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentRequiresCaptureActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentResultRecordedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentSucceededActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\ClaimModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
 use RefactorCircus\BoxOffice\Support\Tables;
+use RefactorCircus\BoxOffice\Tests\Feature\Operations\Operations;
 use RefactorCircus\BoxOffice\Tests\Fixtures\Payables\InvoicePayable;
 use RefactorCircus\BoxOffice\Tests\Fixtures\Payables\Payments;
 use Symfony\Component\HttpFoundation\Response;
@@ -179,6 +186,40 @@ it('says what the result did in its finished event', function (): void {
 
     Event::assertDispatched(PaymentResultRecordedActionEvent::class, fn (PaymentResultRecordedActionEvent $event): bool => $event->outcome === ResultOutcome::OutOfOrder
         && $event->outcome->eventErrorCode() === 'ignored_out_of_order');
+});
+
+it('gives every payment event the status before and after what it announces', function (): void {
+    Event::fake([
+        PaymentRequiresCaptureActionEvent::class,
+        PaymentSucceededActionEvent::class,
+        PaymentCapturedActionEvent::class,
+        PaymentCanceledActionEvent::class,
+        PaymentCancelRequestedActionEvent::class,
+        PaymentFailedActionEvent::class,
+        PaymentResultRecordedActionEvent::class,
+    ]);
+
+    $moved = static fn (?PaymentStatus $before, PaymentStatus $after): Closure => static fn (object $event): bool => property_exists($event, 'payment')
+        && $event->payment instanceof PaymentSnapshot
+        && $event->payment->statusBefore === $before
+        && $event->payment->status === $after;
+
+    $captured = startPayment($this->payer, type: 'manual');
+    Operations::capture($this->payer, $captured)->assertCreated();
+
+    $canceled = startPayment($this->payer, ['payable' => ['invoices' => ['INV-2']]], 'manual');
+    Operations::cancel($this->payer, $canceled)->assertOk();
+
+    $this->gateway->authorizeReturns(GatewayResult::refused('refused'));
+    startPayment($this->payer, ['payable' => ['invoices' => ['INV-3']]]);
+
+    Event::assertDispatched(PaymentRequiresCaptureActionEvent::class, $moved(PaymentStatus::Processing, PaymentStatus::RequiresCapture));
+    Event::assertDispatched(PaymentSucceededActionEvent::class, $moved(PaymentStatus::RequiresCapture, PaymentStatus::Succeeded));
+    Event::assertDispatched(PaymentCapturedActionEvent::class, $moved(PaymentStatus::RequiresCapture, PaymentStatus::Succeeded));
+    Event::assertDispatched(PaymentCanceledActionEvent::class, $moved(PaymentStatus::RequiresCapture, PaymentStatus::Canceled));
+    Event::assertDispatched(PaymentCancelRequestedActionEvent::class, $moved(PaymentStatus::RequiresCapture, PaymentStatus::Canceled));
+    Event::assertDispatched(PaymentFailedActionEvent::class, $moved(PaymentStatus::Processing, PaymentStatus::Failed));
+    Event::assertDispatched(PaymentResultRecordedActionEvent::class, $moved(PaymentStatus::Processing, PaymentStatus::Failed));
 });
 
 it('resolves unknown payments by looking them up, leaving those the gateway cannot answer', function (): void {

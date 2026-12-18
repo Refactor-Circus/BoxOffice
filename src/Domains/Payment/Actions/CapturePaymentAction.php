@@ -69,9 +69,10 @@ final class CapturePaymentAction extends Action
     {
         PaymentCapturingActionEvent::dispatch(PaymentSnapshot::of($payment), self::requested($payment, $data), $data->final);
 
+        $before = $payment->status;
         $capture = $this->perform($payment, $data, $actor, $requestKey ?? $this->idempotency->requestKey());
 
-        PaymentCapturedActionEvent::dispatch(PaymentSnapshot::of($payment), $capture);
+        PaymentCapturedActionEvent::dispatch(PaymentSnapshot::of($payment, $before), $capture);
 
         return $capture;
     }

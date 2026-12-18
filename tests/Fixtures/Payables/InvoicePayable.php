@@ -47,10 +47,17 @@ class InvoicePayable implements ListsPayables, Payable
      */
     public static array $invoices = ['INV-1' => 1250, 'INV-2' => 4000, 'INV-3' => 99];
 
+    /**
+     * The merchant reference the payable chooses; null leaves the default
+     * (the payment's public id).
+     */
+    public static ?string $merchantReference = null;
+
     public static function reset(): void
     {
         self::$calls = [];
         self::$throwIn = [];
+        self::$merchantReference = null;
         self::$invoices = ['INV-1' => 1250, 'INV-2' => 4000, 'INV-3' => 99];
     }
 
@@ -104,7 +111,7 @@ class InvoicePayable implements ListsPayables, Payable
             $total = $total->add($line->amount);
         }
 
-        return new PreparedPayable($lines, $total, 'Invoices', captureMethod: $this->captureMethod());
+        return new PreparedPayable($lines, $total, 'Invoices', captureMethod: $this->captureMethod(), merchantReference: static::$merchantReference);
     }
 
     public function reserve(PaymentModel $payment, PreparedPayable $prepared): void

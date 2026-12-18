@@ -3,11 +3,15 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Laravel\Mcp\Facades\Mcp;
+use Laravel\Mcp\Server\Registrar;
+use RefactorCircus\BoxOffice\BoxOfficeServiceProvider;
 use RefactorCircus\BoxOffice\Domains\Method\Mcp\Tools\ListPaymentMethodsTool;
 use RefactorCircus\BoxOffice\Domains\Payable\Mcp\Tools\ListPayablesTool;
 use RefactorCircus\BoxOffice\Domains\Payment\Mcp\Tools\ListDisputesTool;
 use RefactorCircus\BoxOffice\Domains\Payment\Mcp\Tools\ListPaymentsTool;
 use RefactorCircus\BoxOffice\Domains\Payment\Mcp\Tools\ListRefundsTool;
+use RefactorCircus\BoxOffice\Domains\Payment\Mcp\Tools\ShowPaymentHistoryTool;
 use RefactorCircus\BoxOffice\Domains\Payment\Mcp\Tools\ShowPaymentTool;
 use RefactorCircus\BoxOffice\Domains\Webhook\Mcp\Tools\ListGatewayEventsTool;
 use RefactorCircus\BoxOffice\Mcp\BoxOfficeServer;
@@ -46,6 +50,29 @@ it('serves the MCP server at mcp/box-office behind the API\'s authentication', f
     expect($route)->not->toBeNull()
         ->and($route->gatherMiddleware())->toContain('auth:api');
 });
+
+it('marks every read tool read-only', function (string $tool): void {
+    expect(app($tool)->toArray()['annotations'] ?? [])->toMatchArray(['readOnlyHint' => true]);
+})->with([
+    ListPaymentsTool::class,
+    ShowPaymentTool::class,
+    ListPaymentMethodsTool::class,
+    ListPayablesTool::class,
+    ListRefundsTool::class,
+    ListDisputesTool::class,
+    ListGatewayEventsTool::class,
+    ShowPaymentHistoryTool::class,
+]);
+
+it('serves the MCP server over stdio as box-office only while local is on', function (bool $local): void {
+    config()->set('box-office.mcp.local.enabled', $local);
+    Mcp::swap($mcp = new Registrar);
+
+    (fn () => $this->registerMcpServer())->call(new BoxOfficeServiceProvider(app()));
+
+    expect($mcp->getLocalServer('box-office') !== null)->toBe($local)
+        ->and($mcp->getWebServer('mcp/box-office'))->not->toBeNull();
+})->with(['local on' => true, 'local off' => false]);
 
 it('lists the caller\'s own payments and shows one, never another payer\'s to them', function (): void {
     $payment = Operations::paid($this->payer);

@@ -8,11 +8,19 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use RefactorCircus\BoxOffice\BoxOffice;
 use RefactorCircus\BoxOffice\BoxOfficeServiceProvider;
+use RefactorCircus\BoxOffice\Domains\Method\Contracts\MethodRemovalGuard;
 use RefactorCircus\BoxOffice\Domains\Method\Models\MethodModel;
+use RefactorCircus\BoxOffice\Domains\Method\Services\AllowMethodRemoval;
+use RefactorCircus\BoxOffice\Domains\Payer\Contracts\BillingAddressResolver;
+use RefactorCircus\BoxOffice\Domains\Payer\Contracts\PayerResolver;
 use RefactorCircus\BoxOffice\Domains\Payer\Models\CustomerModel;
+use RefactorCircus\BoxOffice\Domains\Payer\Services\DefaultBillingAddressResolver;
+use RefactorCircus\BoxOffice\Domains\Payer\Services\DefaultPayerResolver;
+use RefactorCircus\BoxOffice\Domains\Payment\Contracts\CancelAuthorizer;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\CaptureModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\DisputeModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
+use RefactorCircus\BoxOffice\Domains\Payment\Services\DefaultCancelAuthorizer;
 use RefactorCircus\BoxOffice\Domains\Webhook\Models\GatewayEventModel;
 use RefactorCircus\BoxOffice\Exceptions\CurrencyMismatchException;
 use RefactorCircus\BoxOffice\Exceptions\ImmutableRecordException;
@@ -21,6 +29,10 @@ use RefactorCircus\BoxOffice\Support\Authorization\BoxOfficeAbilities;
 use RefactorCircus\BoxOffice\Support\Encryption\BlindIndex;
 use RefactorCircus\BoxOffice\Support\Encryption\KeyRing;
 use RefactorCircus\BoxOffice\Support\Problems\Problem;
+use RefactorCircus\BoxOffice\Tests\Feature\Operations\RefusingCancelAuthorizer;
+use RefactorCircus\BoxOffice\Tests\Fixtures\Methods\KeepsLastMethod;
+use RefactorCircus\BoxOffice\Tests\Fixtures\Payers\HouseholdPayerResolver;
+use RefactorCircus\BoxOffice\Tests\Fixtures\Payers\OnFileBillingAddress;
 use RefactorCircus\Keystone\Authorization\Abilities;
 use RefactorCircus\Keystone\Packages\PackageRegistry;
 use RefactorCircus\Keystone\Testing\ConfigShape;
@@ -151,6 +163,28 @@ it('binds the key ring and blind index, and resolves the facade', function (): v
         ->and(BoxOfficeFacade::getFacadeRoot())->toBeInstanceOf(BoxOffice::class)
         ->and(app(BoxOffice::class))->toBe(app(BoxOffice::class));
 });
+
+it('binds each resolver scoped, so the next request or job gets a fresh one from the current config', function (string $contract, string $key, string $default, string $replacement): void {
+    $first = app($contract);
+
+    expect($first)->toBeInstanceOf($default)
+        ->and(app($contract))->toBe($first);
+
+    config()->set('box-office.resolvers.'.$key, $replacement);
+
+    // Until the scope ends, the request keeps the instance it started with.
+    expect(app($contract))->toBe($first);
+
+    app()->forgetScopedInstances();
+
+    expect(app($contract))->toBeInstanceOf($replacement)
+        ->and(app($contract))->not->toBe($first);
+})->with([
+    'payer' => [PayerResolver::class, 'payer', DefaultPayerResolver::class, HouseholdPayerResolver::class],
+    'billing address' => [BillingAddressResolver::class, 'billing_address', DefaultBillingAddressResolver::class, OnFileBillingAddress::class],
+    'method removal' => [MethodRemovalGuard::class, 'method_removal', AllowMethodRemoval::class, KeepsLastMethod::class],
+    'cancel authorizer' => [CancelAuthorizer::class, 'cancel_authorizer', DefaultCancelAuthorizer::class, RefusingCancelAuthorizer::class],
+]);
 
 it('answers a failed validation on its own routes with a problem document', function (): void {
     Route::post('box-office/test/problem', fn (Request $request): array => $request->validate(['amount' => ['required', 'integer']]))

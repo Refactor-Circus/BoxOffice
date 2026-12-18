@@ -13,6 +13,8 @@ use RefactorCircus\BoxOffice\Domains\Gateway\Data\PaymentRequest;
 use RefactorCircus\BoxOffice\Domains\Gateway\Enums\NextActionType;
 use RefactorCircus\BoxOffice\Domains\Gateway\Exceptions\GatewayUnavailableException;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Models\IdempotencyKeyModel;
+use RefactorCircus\BoxOffice\Domains\Payable\Data\PayableLine;
+use RefactorCircus\BoxOffice\Domains\Payable\Data\PreparedPayable;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCreatedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCreatingActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentFailedActionEvent;
@@ -20,8 +22,11 @@ use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentSucceededActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Exceptions\PaymentOutcomeUnknownException;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\ClaimModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
+use RefactorCircus\BoxOffice\Support\Money;
 use RefactorCircus\BoxOffice\Tests\Fixtures\Payables\InvoicePayable;
 use RefactorCircus\BoxOffice\Tests\Fixtures\Payables\Payments;
+use RefactorCircus\BoxOffice\Tests\Fixtures\Payers\HouseholdPayerResolver;
+use RefactorCircus\BoxOffice\Tests\Fixtures\Payers\OnFileBillingAddress;
 use Symfony\Component\HttpFoundation\Response;
 use Workbench\App\Models\User;
 
@@ -278,4 +283,52 @@ it('makes the payer\'s gateway customer once', function (): void {
     $payments = PaymentModel::query()->get();
 
     expect($payments->pluck('customer_id')->unique()->all())->toHaveCount(1);
+});
+
+it('sends the merchant reference the payable chose, and never reuses one', function (): void {
+    $this->gateway->authorizeReturns(GatewayResult::pending(), GatewayResult::pending());
+    InvoicePayable::$merchantReference = 'ORDER-1001';
+
+    createPayment($this->payer, Payments::body(['INV-1']))
+        ->assertCreated()
+        ->assertJsonPath('data.merchant_reference', 'ORDER-1001');
+
+    $this->gateway->assertAuthorized(fn (PaymentRequest $request): bool => $request->merchantReference === 'ORDER-1001');
+
+    createPayment($this->payer, Payments::body(['INV-2']))
+        ->assertUnprocessable()
+        ->assertJsonPath('errors.payable.0', 'This has already been paid for under the same reference.');
+
+    expect(PaymentModel::query()->sole()->merchant_reference)->toBe('ORDER-1001');
+});
+
+it('takes a merchant reference of 1 to 64 characters', function (): void {
+    $prepare = fn (string $reference): PreparedPayable => new PreparedPayable(
+        [new PayableLine('INV-1', Money::of(100, 'USD'), 'Invoice INV-1')],
+        Money::of(100, 'USD'),
+        'Invoices',
+        merchantReference: $reference,
+    );
+
+    expect($prepare(str_repeat('r', 64))->merchantReference)->toBe(str_repeat('r', 64))
+        ->and(fn (): PreparedPayable => $prepare(str_repeat('r', 65)))->toThrow(InvalidArgumentException::class, 'A merchant reference must be 1 to 64 characters.')
+        ->and(fn (): PreparedPayable => $prepare(''))->toThrow(InvalidArgumentException::class, 'A merchant reference must be 1 to 64 characters.');
+});
+
+it('charges the payer and sends the address on file that the configured resolvers give', function (): void {
+    $household = user();
+    HouseholdPayerResolver::$household = $household;
+    config()->set('box-office.resolvers.payer', HouseholdPayerResolver::class);
+    config()->set('box-office.resolvers.billing_address', OnFileBillingAddress::class);
+    app()->forgetScopedInstances();
+
+    createPayment($this->payer, Payments::body())->assertCreated();
+
+    $payment = PaymentModel::query()->sole();
+
+    expect($payment->payer_id)->toBe((string) $household->getKey())
+        ->and($payment->payer_id)->not->toBe((string) $this->payer->getKey());
+
+    $this->gateway->assertAuthorized(fn (PaymentRequest $request): bool => $request->billingAddress?->postalCode === '12345'
+        && $request->billingAddress->city === 'Springfield');
 });

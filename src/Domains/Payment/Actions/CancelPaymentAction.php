@@ -62,9 +62,10 @@ final class CancelPaymentAction extends Action
     {
         PaymentCancelRequestingActionEvent::dispatch(PaymentSnapshot::of($payment), $data->reason);
 
+        $before = $payment->status;
         $payment = $this->perform($payment, $data);
 
-        PaymentCancelRequestedActionEvent::dispatch(PaymentSnapshot::of($payment));
+        PaymentCancelRequestedActionEvent::dispatch(PaymentSnapshot::of($payment, $before));
 
         return $payment;
     }

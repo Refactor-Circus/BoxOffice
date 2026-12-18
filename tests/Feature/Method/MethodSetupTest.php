@@ -287,6 +287,25 @@ it('limits how often one caller saves a method', function (): void {
         ->assertJsonPath('type', 'urn:box-office:problem:rate_limited');
 });
 
+it('limits one caller to 20 methods an hour, beside 5 a minute', function (): void {
+    foreach (range(1, 4) as $minute) {
+        foreach (range(1, 5) as $setup) {
+            Methods::setUp($this->payer, Methods::body())->assertCreated();
+        }
+
+        $this->travel(61)->seconds();
+    }
+
+    Methods::setUp($this->payer, Methods::body())
+        ->assertStatus(429)
+        ->assertHeader('Retry-After')
+        ->assertJsonPath('type', 'urn:box-office:problem:rate_limited');
+
+    $this->travel(1)->hours();
+
+    Methods::setUp($this->payer, Methods::body())->assertCreated();
+});
+
 it('forbids showing or confirming another payer\'s setup', function (): void {
     config()->set('box-office.authorization.enabled', true);
     $permissions = FakePermissions::install();

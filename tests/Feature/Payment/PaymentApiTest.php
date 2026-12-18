@@ -3,10 +3,14 @@
 declare(strict_types=1);
 
 use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Routing\Route as RoutingRoute;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
+use RefactorCircus\BoxOffice\Domains\DomainServiceProvider;
 use RefactorCircus\BoxOffice\Domains\Gateway\Data\GatewayResult;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
 use RefactorCircus\BoxOffice\Domains\Webhook\Models\GatewayEventModel;
@@ -94,6 +98,32 @@ it('mounts the API again under another prefix', function (): void {
         ->postJson('/billing/payments', Payments::body(['INV-404']), ['Idempotency-Key' => 'mounted-2'])
         ->assertUnprocessable()
         ->assertJsonPath('type', 'urn:box-office:problem:validation_error');
+});
+
+it('loads no API route while box-office.routes.enabled is false, keeping the webhook routes', function (): void {
+    /** @var list<class-string<ServiceProvider>> $providers */
+    $providers = (fn (): array => $this->providers)->call(new DomainServiceProvider(app()));
+
+    /**
+     * Boot every domain again on an empty route table, and name what loads.
+     *
+     * @return list<string>
+     */
+    $boot = static function () use ($providers): array {
+        Route::setRoutes(new RouteCollection);
+
+        foreach ($providers as $provider) {
+            app()->register($provider, force: true);
+        }
+
+        return array_values(array_filter(array_map(static fn (RoutingRoute $route): ?string => $route->getName(), Route::getRoutes()->getRoutes())));
+    };
+
+    expect($boot())->toContain('box-office.payments.store', 'box-office.methods.store', 'box-office.webhooks.receive');
+
+    config()->set('box-office.routes.enabled', false);
+
+    expect($boot())->toEqualCanonicalizing(['box-office.webhooks.receive', 'box-office.webhooks.tokens']);
 });
 
 describe('with authorization on', function (): void {

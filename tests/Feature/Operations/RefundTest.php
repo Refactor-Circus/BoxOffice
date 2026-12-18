@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Event;
 use RefactorCircus\BoxOffice\Domains\Gateway\Contracts\RefundsPayments;
 use RefactorCircus\BoxOffice\Domains\Gateway\Data\GatewayCapabilities;
 use RefactorCircus\BoxOffice\Domains\Gateway\Data\OperationResult;
+use RefactorCircus\BoxOffice\Domains\Idempotency\Models\IdempotencyKeyModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Actions\RecordRefundResultAction;
 use RefactorCircus\BoxOffice\Domains\Payment\Data\RefundResult;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\Origin;
@@ -51,6 +52,30 @@ it('refunds everything captured, telling the payable and announcing a receipt', 
 
     Event::assertDispatched(RefundSucceededActionEvent::class, fn (RefundSucceededActionEvent $event): bool => $event->refund->is($refund)
         && $event->receipt->paymentId === $payment->public_id);
+});
+
+it('refunds once for a repeated Idempotency-Key, even once its stored response has expired', function (): void {
+    $payment = Operations::paid($this->payer);
+
+    $first = Operations::refund($this->payer, $payment, ['amount' => Operations::amount(500)], 'refund-1')->assertCreated();
+    $refund = RefundModel::query()->where('public_id', $first->json('data.id'))->sole();
+
+    expect($refund->request_key)->toBeString()->not->toBe('');
+
+    Operations::refund($this->payer, $payment, ['amount' => Operations::amount(500)], 'refund-1')
+        ->assertCreated()
+        ->assertJsonPath('data.id', $refund->public_id);
+
+    // The stored response is gone; the refund's request key still finds it.
+    IdempotencyKeyModel::query()->delete();
+
+    Operations::refund($this->payer, $payment, ['amount' => Operations::amount(500)], 'refund-1')
+        ->assertCreated()
+        ->assertJsonPath('data.id', $refund->public_id);
+
+    expect($this->gateway->sent('refund'))->toHaveCount(1)
+        ->and(RefundModel::query()->count())->toBe(1)
+        ->and($payment->refresh()->amount_refunded_minor)->toBe(500);
 });
 
 it('refunds in parts, and never more than captured less refunded', function (): void {
