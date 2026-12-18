@@ -35,6 +35,7 @@ dataset('encrypted columns', [
     'payments.next_action' => [PaymentModel::class, 'next_action', ['type' => 'redirect', 'client_payload' => ['url' => 'https://secret.example']]],
     'payments.encrypted_context' => [PaymentModel::class, 'encrypted_context', ['browser_info' => ['userAgent' => 'Secret Browser']]],
     'method_setups.next_action' => [MethodSetupModel::class, 'next_action', ['type' => 'three_ds_challenge', 'client_payload' => ['token' => 'secret-3ds']]],
+    'method_setups.encrypted_context' => [MethodSetupModel::class, 'encrypted_context', ['ip_address' => '203.0.113.9', 'user_agent' => 'Secret Browser']],
     'idempotency_keys.response_body' => [IdempotencyKeyModel::class, 'response_body', '{"id":"pay_secret"}'],
     'gateway_events.payload' => [GatewayEventModel::class, 'payload', '{"pspReference":"SECRET-PSP"}'],
 ]);

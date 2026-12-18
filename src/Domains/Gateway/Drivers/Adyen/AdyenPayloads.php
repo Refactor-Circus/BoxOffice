@@ -61,7 +61,7 @@ final class AdyenPayloads
         if ($request->token !== null) {
             $body['paymentMethod'] = ['type' => 'scheme', 'storedPaymentMethodId' => $request->token];
         } elseif ($request->methodPayload !== null) {
-            $body['paymentMethod'] = $request->methodPayload;
+            $body['paymentMethod'] = self::paymentMethod($request->methodPayload);
         }
 
         if ($request->customerReference !== null && ($storing || $request->token !== null)) {
@@ -113,7 +113,7 @@ final class AdyenPayloads
             'amount' => ['value' => 0, 'currency' => $request->currency->code],
             'reference' => $request->merchantReference,
             'channel' => self::channel($request->channel),
-            'paymentMethod' => $request->methodPayload,
+            'paymentMethod' => self::paymentMethod($request->methodPayload),
             'shopperReference' => $request->customerReference,
             'shopperInteraction' => 'Ecommerce',
             'storePaymentMethod' => true,
@@ -121,6 +121,31 @@ final class AdyenPayloads
             ...self::shopper($request->returnUrl, $request->browserInfo, $request->billingAddress, $request->email, $request->origin, $request->ipAddress, $options),
             ...self::metadata($request->metadata),
         ];
+    }
+
+    /**
+     * The method as Adyen's `paymentMethod`. A raw-entry bank account in
+     * BoxOffice's neutral shape (`type` `bank_account`, `account_number`,
+     * `routing_number`, `account_type`, `holder_name`; sent only while
+     * `box-office.methods.bank_account.raw_entry` is on) becomes Adyen's
+     * ACH fields; anything else is the client SDK's payload as it came.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public static function paymentMethod(array $payload): array
+    {
+        if (($payload['type'] ?? null) !== 'bank_account' || ! isset($payload['account_number'])) {
+            return $payload;
+        }
+
+        return array_filter([
+            'type' => 'ach',
+            'bankAccountNumber' => $payload['account_number'],
+            'bankLocationId' => $payload['routing_number'] ?? null,
+            'bankAccountType' => $payload['account_type'] ?? null,
+            'ownerName' => $payload['holder_name'] ?? null,
+        ], static fn (mixed $value): bool => $value !== null);
     }
 
     /**

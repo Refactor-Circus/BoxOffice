@@ -139,6 +139,8 @@ describe('with authorization on', function (): void {
 });
 
 it('keeps tokens, addresses and card data out of the tables, the logs and the events', function (): void {
+    // Server-posted encrypted card fields (SAQ A-EP) are opt-in.
+    config()->set('box-office.methods.card.server_side_encrypted_fields', true);
     $logged = [];
     Log::listen(function (MessageLogged $message) use (&$logged): void {
         $logged[] = $message->message.json_encode($message->context);

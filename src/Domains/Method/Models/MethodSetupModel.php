@@ -20,7 +20,9 @@ use RefactorCircus\Keystone\Models\Concerns\DispatchesModelEvents;
 /**
  * Saving a payment method without a payment: a zero-amount authorisation or
  * a gateway setup intent, which may need the payer (3-D Secure) before the
- * method is saved.
+ * method is saved. `encrypted_context` keeps what the method and its
+ * consent need once the gateway answers (agreement, label, billing address,
+ * consent notice, IP address, user agent), encrypted.
  *
  * @property int $id
  * @property string $public_id
@@ -35,6 +37,7 @@ use RefactorCircus\Keystone\Models\Concerns\DispatchesModelEvents;
  * @property SetupStatus $status
  * @property string|null $reference
  * @property array<string, mixed>|null $next_action
+ * @property array<string, mixed>|null $encrypted_context
  * @property int|null $method_id
  * @property string|null $failure_code
  * @property Carbon|null $created_at
@@ -66,6 +69,7 @@ final class MethodSetupModel extends Model
         'status',
         'reference',
         'next_action',
+        'encrypted_context',
         'method_id',
         'failure_code',
     ];
@@ -73,7 +77,7 @@ final class MethodSetupModel extends Model
     /**
      * @var list<string>
      */
-    protected $hidden = ['next_action'];
+    protected $hidden = ['next_action', 'encrypted_context'];
 
     public function getTable(): string
     {
@@ -113,6 +117,7 @@ final class MethodSetupModel extends Model
             'method_id' => 'integer',
             'status' => SetupStatus::class,
             'next_action' => EncryptedArray::class,
+            'encrypted_context' => EncryptedArray::class,
         ];
     }
 }

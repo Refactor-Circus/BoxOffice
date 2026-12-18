@@ -68,6 +68,9 @@ return new class extends Migration
             $table->string('status', 32)->index();
             $table->string('reference')->nullable()->index();
             $table->text('next_action')->nullable();
+            // Encrypted: consent notice, IP address, user agent, agreement,
+            // label and billing address, kept until the method is saved.
+            $table->text('encrypted_context')->nullable();
             $table->foreignId('method_id')->nullable()->constrained(Tables::name('methods'))->nullOnDelete();
             $table->string('failure_code', 64)->nullable();
             $table->timestamps();

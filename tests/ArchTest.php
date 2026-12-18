@@ -102,6 +102,8 @@ const BOX_OFFICE_READ_ACTIONS = [
     'ListPaymentsAction',
     'ListRefundsAction',
     'ShowPaymentAction',
+    'ListMethodsAction',
+    'ShowMethodSetupAction',
 ];
 
 arch('every action dispatches a starting and a finished event')

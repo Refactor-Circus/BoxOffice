@@ -57,7 +57,7 @@ final class Payments
     }
 
     /**
-     * A card payment request body.
+     * A card payment request body, as gateway-hosted fields send it.
      *
      * @param  list<string>  $invoices
      * @param  array<string, mixed>  $extra
@@ -68,7 +68,8 @@ final class Payments
         return [
             'payable_type' => $type,
             'payable' => ['invoices' => $invoices],
-            'payment_method' => ['gateway_payload' => ['type' => 'scheme', 'encryptedCardNumber' => 'adyenjs_xyz']],
+            // A hosted-fields payload: no card data, encrypted or not (SAQ A).
+            'payment_method' => ['gateway_payload' => ['type' => 'scheme', 'brand' => 'visa']],
             ...$extra,
         ];
     }

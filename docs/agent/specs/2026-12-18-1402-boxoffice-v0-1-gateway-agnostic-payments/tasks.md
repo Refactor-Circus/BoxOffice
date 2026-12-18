@@ -43,8 +43,8 @@ depends on: 4
 files: src/Domains/Method/** (except SaveMethod/RecordConsent created in group 4, which this group may extend), tests/Feature/Method/**
 criteria: 13 (bank raw entry), 33, 34, 35, 36, 37, 38
 
-- [ ] 5.1 Write tests: setup 201/202, 3DS confirm, dedupe by fingerprint and token hash, prohibited card keys, raw bank entry off/on with ABA checksum, removal guard, token disable and 503 on gateway failure, never re-save a disabled token, consent rows, token events (update, disable, unmatched → requires_reconciliation), CardExpiry and RoutingNumber units
-- [ ] 5.2 Implement SetupMethod/ConfirmMethodSetup/RecordMethodSetupResult/DeleteMethod/ApplyTokenEvent actions, MethodRemovalGuard, CardExpiry, RoutingNumber, HTTP and resources
+- [x] 5.1 Write tests: setup 201/202, 3DS confirm, dedupe by fingerprint and token hash, prohibited card keys, raw bank entry off/on with ABA checksum, removal guard, token disable and 503 on gateway failure, never re-save a disabled token, consent rows, token events (update, disable, unmatched → requires_reconciliation), CardExpiry and RoutingNumber units
+- [x] 5.2 Implement SetupMethod/ConfirmMethodSetup/RecordMethodSetupResult/DeleteMethod/ApplyTokenEvent actions, MethodRemovalGuard, CardExpiry, RoutingNumber, HTTP and resources
 - [ ] 5.3 Run composer test:unit; all green
 
 ## Group 6: Capture, void, refund and disputes

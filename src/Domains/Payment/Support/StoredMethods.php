@@ -10,6 +10,7 @@ use Illuminate\Validation\ValidationException;
 use RefactorCircus\BoxOffice\Domains\Gateway\Data\GatewayScope;
 use RefactorCircus\BoxOffice\Domains\Method\Enums\MethodType;
 use RefactorCircus\BoxOffice\Domains\Method\Models\MethodModel;
+use RefactorCircus\BoxOffice\Domains\Method\Support\CardExpiry;
 use RefactorCircus\BoxOffice\Domains\Payer\Data\Payer;
 
 /**
@@ -63,7 +64,7 @@ final class StoredMethods
     }
 
     /**
-     * Whether a card is past the end of its expiry month.
+     * Whether a card is past the end of its expiry month (`CardExpiry`).
      */
     public static function isExpired(MethodModel $method, CarbonInterface $now): bool
     {
@@ -71,9 +72,7 @@ final class StoredMethods
             return false;
         }
 
-        $endOfExpiry = Carbon::create($method->exp_year, $method->exp_month, 1)?->endOfMonth();
-
-        return $endOfExpiry === null || $now->greaterThan($endOfExpiry);
+        return CardExpiry::isExpired($method->exp_month, $method->exp_year, $now);
     }
 
     private static function refuse(string $message): ValidationException

@@ -19,4 +19,5 @@ return [
     'gateway_unavailable' => 'The payment gateway is unavailable.',
     'approval_required' => 'This operation needs an approval.',
     'rate_limited' => 'Too many requests.',
+    'method_declined' => 'The payment method could not be saved.',
 ];

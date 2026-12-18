@@ -8,6 +8,7 @@ use Illuminate\Support\ServiceProvider;
 use RefactorCircus\BoxOffice\Domains\FollowUp\FollowUpServiceProvider;
 use RefactorCircus\BoxOffice\Domains\Gateway\GatewayServiceProvider;
 use RefactorCircus\BoxOffice\Domains\Idempotency\IdempotencyServiceProvider;
+use RefactorCircus\BoxOffice\Domains\Method\MethodServiceProvider;
 use RefactorCircus\BoxOffice\Domains\Payable\PayableServiceProvider;
 use RefactorCircus\BoxOffice\Domains\Payer\PayerServiceProvider;
 use RefactorCircus\BoxOffice\Domains\Payment\PaymentServiceProvider;
@@ -34,6 +35,7 @@ class DomainServiceProvider extends ServiceProvider
         PayerServiceProvider::class,
         PayableServiceProvider::class,
         PaymentServiceProvider::class,
+        MethodServiceProvider::class,
         FollowUpServiceProvider::class,
     ];
 
