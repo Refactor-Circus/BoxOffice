@@ -26,9 +26,9 @@
         "laravel/framework": "^13.46",
         "laravel/mcp": "^1.3",
         "laravel/passport": "^13.12",
-        "refactor-circus/guardian": "^3.2",
-        "refactor-circus/keen": "^3.0",
-        "refactor-circus/keystone": "^3.0.1"
+        "refactor-circus/guardian": "^4.0",
+        "refactor-circus/keen": "^4.0",
+        "refactor-circus/keystone": "^4.0"
     },
     "require-dev": {
         "dedoc/scramble": "^0.13.55",
@@ -40,13 +40,15 @@
         "pestphp/pest-plugin-laravel": "^5.0.1",
         "pestphp/pest-plugin-type-coverage": "^5.0.3",
         "phpstan/extension-installer": "^1.4.3",
+        "refactor-circus/impex": "^4.0",
         "refactor-circus/ringside": "dev-main",
-        "refactor-circus/roster": "^3.0",
+        "refactor-circus/roster": "^4.0",
         "refactor-circus/standards": "dev-main"
     },
     "autoload": {
         "psr-4": {
-            "RefactorCircus\\BoxOffice\\": "src/"
+            "RefactorCircus\\BoxOffice\\": "src/",
+            "RefactorCircus\\BoxOffice\\Database\\Factories\\": "database/factories/"
         }
     },
     "autoload-dev": {
@@ -95,10 +97,14 @@
             "@test:types",
             "@test:unit"
         ],
+        "openapi:generate": [
+            "@php vendor/bin/testbench workbench:openapi openapi.json"
+        ],
         "client:generate": [
             "@php vendor/bin/testbench workbench:openapi openapi.json",
             "npm --prefix client ci",
-            "npm --prefix client run generate"
+            "npm --prefix client run generate",
+            "@php bin/client-stamp.php"
         ],
         "clear": [
             "@php vendor/bin/testbench package:purge-skeleton --ansi"
@@ -122,6 +128,16 @@
             "aliases": {
                 "BoxOffice": "RefactorCircus\\BoxOffice\\Facades\\BoxOffice"
             }
+        },
+        "atrium": {
+            "key": "box-office",
+            "scripts": [
+                "dist/atrium/atrium.js"
+            ],
+            "styles": [
+                "dist/atrium/atrium.css"
+            ],
+            "integration": "dist/atrium/integration.json"
         },
         "branch-alias": {
             "dev-main": "0.1.x-dev"

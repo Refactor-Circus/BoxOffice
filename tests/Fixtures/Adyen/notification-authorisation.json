@@ -1,0 +1,25 @@
+{
+  "live": "false",
+  "notificationItems": [
+    {
+      "NotificationRequestItem": {
+        "additionalData": {
+          "authCode": "58747",
+          "cardSummary": "1111",
+          "expiryDate": "8/2028",
+          "paymentMethodVariant": "visa"
+        },
+        "amount": { "currency": "USD", "value": 1000 },
+        "eventCode": "AUTHORISATION",
+        "eventDate": "2026-12-18T10:00:00+01:00",
+        "merchantAccountCode": "TestMerchant",
+        "merchantReference": "pay_01conformance",
+        "operations": ["CANCEL", "CAPTURE", "REFUND"],
+        "paymentMethod": "visa",
+        "pspReference": "QFQTPCQ8HXSKGK82",
+        "reason": "58747:1111:8/2028",
+        "success": "true"
+      }
+    }
+  ]
+}
