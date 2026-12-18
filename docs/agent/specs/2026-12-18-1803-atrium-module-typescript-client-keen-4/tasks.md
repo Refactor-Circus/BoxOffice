@@ -14,9 +14,9 @@ depends on: 1
 files: src/Domains/FollowUp/**, src/Domains/Recovery/**, src/Domains/DomainServiceProvider.php, src/Support/Authorization/BoxOfficeAbilities.php, config/box-office.php, workbench/app/OpenApi/BoxOfficeOpenApi.php, openapi.json, tests/Feature/FollowUp/ListFollowUpsTest.php, tests/Feature/Recovery/ListRecoveriesTest.php, tests/Feature/OpenApiTest.php, tests/Feature/Operations/GatewayTransactionsTest.php, tests/Pest.php, tests/Feature/DocsTest.php, README.md, docs/agent/specs/2026-12-18-1402-boxoffice-v0-1-gateway-agnostic-payments/spec.md
 criteria: 5, 6, 7, 8, 9, 10, 28
 
-- [ ] 2.1 Write tests: both lists with every filter, ordering and resource fields; 403 without `view_operations`; OpenAPI operations, components and object typing; gateway calls at transaction level 0
-- [ ] 2.2 Implement the actions, data, requests, controllers, resources, routes, ability; OpenAPI fixes; re-export `openapi.json`; fix v0.1 AC 12/29/64 wording
-- [ ] 2.3 Run composer test:unit; all green
+- [x] 2.1 Write tests: both lists with every filter, ordering and resource fields; 403 without `view_operations`; OpenAPI operations, components and object typing; gateway calls at transaction level 0
+- [x] 2.2 Implement the actions, data, requests, controllers, resources, routes, ability; OpenAPI fixes; re-export `openapi.json`; fix v0.1 AC 12/29/64 wording
+- [x] 2.3 Run composer test:unit; all green
 
 ## Group 3: TypeScript client
 depends on: 2
