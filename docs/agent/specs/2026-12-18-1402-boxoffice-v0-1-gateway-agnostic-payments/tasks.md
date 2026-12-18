@@ -18,7 +18,7 @@ criteria: 4, 17 (driver side), 39, 40, 41, 73 (Adyen vectors, URL/environment, r
 
 - [x] 2.1 Write tests: GatewayManager resolution and extend(); Fake driver scripting and assertions; Adyen URL/environment rules, request mapping (CIT/MIT, manual capture, stored method, enhanced data drop), result mapping table, transient retry with the same idempotency key, refusal messages, notification HMAC (published vectors), token webhook body HMAC, live flag, merchant filtering, item count, acknowledgement; conformance suite run against Fake and Adyen (faked HTTP)
 - [x] 2.2 Implement contracts, Data, GatewayManager, FakeGateway (+ fakeWebhook builder), AdyenGateway, AdyenEnvironment, AdyenNotificationParser, AdyenRefusalMessages, Testing\GatewayConformance
-- [ ] 2.3 Run composer test:unit; all green
+- [x] 2.3 Run composer test:unit; all green
 
 ## Group 3: Idempotency
 depends on: 1
@@ -27,7 +27,7 @@ criteria: 14, 15 (action), 16 (request key helper), 73 (fingerprint canonicalisa
 
 - [x] 3.1 Write tests: missing key 400, invalid key, replay with Idempotent-Replayed, fingerprint mismatch 422, in-progress 409 with Retry-After, release on validation/authorization failure, abandoned lock stays 409, actor and route scoping, prune; fingerprint canonicalisation unit test
 - [x] 3.2 Implement RequireIdempotency middleware, Reserve/Complete/Release/PruneIdempotencyKeys actions and events, Fingerprint, RequestKey
-- [ ] 3.3 Run composer test:unit; all green
+- [x] 3.3 Run composer test:unit; all green
 
 ## Group 4: Payers, payables and the payment lifecycle
 depends on: 2, 3
