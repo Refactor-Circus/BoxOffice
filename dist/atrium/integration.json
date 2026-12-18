@@ -1,0 +1,110 @@
+{
+  "$schema": "../node_modules/@refactor-circus/atrium/schema/integration.schema.json",
+  "version": 1,
+  "key": "box-office",
+  "label": "BoxOffice",
+  "features": [
+    "box-office.atrium"
+  ],
+  "navigation": [
+    {
+      "label": "Payments",
+      "path": "/box-office/payments",
+      "icon": "i-lucide-credit-card",
+      "group": "Payments",
+      "sort": 50
+    },
+    {
+      "label": "Payment methods",
+      "path": "/box-office/methods",
+      "icon": "i-lucide-wallet",
+      "group": "Payments",
+      "sort": 51
+    },
+    {
+      "label": "Webhook inbox",
+      "path": "/box-office/gateway-events",
+      "icon": "i-lucide-inbox",
+      "group": "Payments",
+      "sort": 52
+    },
+    {
+      "label": "Follow-ups",
+      "path": "/box-office/follow-ups",
+      "icon": "i-lucide-list-checks",
+      "group": "Payments",
+      "sort": 53
+    },
+    {
+      "label": "Recovery runs",
+      "path": "/box-office/recoveries",
+      "icon": "i-lucide-life-buoy",
+      "group": "Payments",
+      "sort": 54
+    }
+  ],
+  "widgets": [
+    {
+      "key": "box-office.awaiting-capture",
+      "label": "Awaiting capture",
+      "description": "Payments holding authorised funds that wait to be captured.",
+      "icon": "i-lucide-hand-coins",
+      "size": {
+        "width": 4,
+        "height": 2
+      }
+    },
+    {
+      "key": "box-office.webhook-failures",
+      "label": "Webhook failures",
+      "description": "Gateway notifications that failed to process, to replay from the webhook inbox.",
+      "icon": "i-lucide-inbox",
+      "size": {
+        "width": 4,
+        "height": 2
+      }
+    },
+    {
+      "key": "box-office.follow-ups-attention",
+      "label": "Follow-ups needing attention",
+      "description": "Follow-ups whose delivery failed or whose outcome is unknown.",
+      "icon": "i-lucide-list-checks",
+      "size": {
+        "width": 4,
+        "height": 2
+      }
+    }
+  ],
+  "screens": [
+    {
+      "key": "box-office.payments",
+      "kind": "list",
+      "path": "/box-office/payments"
+    },
+    {
+      "key": "box-office.payment",
+      "kind": "detail",
+      "path": "/box-office/payments/:payment"
+    },
+    {
+      "key": "box-office.methods",
+      "kind": "list",
+      "path": "/box-office/methods"
+    },
+    {
+      "key": "box-office.gateway-events",
+      "kind": "list",
+      "path": "/box-office/gateway-events"
+    },
+    {
+      "key": "box-office.follow-ups",
+      "kind": "list",
+      "path": "/box-office/follow-ups"
+    },
+    {
+      "key": "box-office.recoveries",
+      "kind": "list",
+      "path": "/box-office/recoveries"
+    }
+  ]
+}

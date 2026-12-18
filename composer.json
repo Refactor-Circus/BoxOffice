@@ -129,6 +129,16 @@
                 "BoxOffice": "RefactorCircus\\BoxOffice\\Facades\\BoxOffice"
             }
         },
+        "atrium": {
+            "key": "box-office",
+            "scripts": [
+                "dist/atrium/atrium.js"
+            ],
+            "styles": [
+                "dist/atrium/atrium.css"
+            ],
+            "integration": "dist/atrium/integration.json"
+        },
         "branch-alias": {
             "dev-main": "0.1.x-dev"
         }

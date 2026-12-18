@@ -62,8 +62,14 @@ it('names neither Polycart, Spotlight, Atrium, Cortex nor PennantPlus in any dep
         ->not->toHaveKey('laravel/pennant');
 })->with(['require', 'require-dev', 'suggest', 'conflict']);
 
-it('ships no Atrium module in v0.1 (AC 65)', function (): void {
-    expect(boxOfficeComposer('extra'))->not->toHaveKey('atrium');
+it('declares its Atrium module in extra.atrium (AC 14)', function (): void {
+    expect(boxOfficeComposer('extra'))->toHaveKey('atrium')
+        ->and(boxOfficeComposer('extra')['atrium'])->toBe([
+            'key' => 'box-office',
+            'scripts' => ['dist/atrium/atrium.js'],
+            'styles' => ['dist/atrium/atrium.css'],
+            'integration' => 'dist/atrium/integration.json',
+        ]);
 });
 
 it('installs Scramble for development only', function (): void {
