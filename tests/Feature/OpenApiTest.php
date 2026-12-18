@@ -258,3 +258,56 @@ it('holds no machine-specific value', function (): void {
     expect($json)->not->toContain(boxOfficeRoot(), 'base64:')
         ->and($json)->not->toMatch('#https?://#');
 });
+
+it('lists follow-ups and recoveries as pages of their resources', function (string $name, string $resource): void {
+    $schema = boxOfficeOperation($name)['responses']['200']['content']['application/json']['schema'] ?? [];
+    $components = (array) boxOfficeOpenApi()['components']['schemas'];
+
+    expect($schema['properties']['data']['items'] ?? null)->toBe(['$ref' => '#/components/schemas/'.$resource])
+        ->and($schema['properties']['meta']['properties'] ?? [])->toHaveKey('total')
+        ->and($components)->toHaveKey($resource);
+})->with([
+    ['box-office.follow-ups.index', 'FollowUpResource'],
+    ['box-office.recoveries.index', 'RecoveryResource'],
+]);
+
+it('describes FollowUpResource and RecoveryResource from their schema()', function (): void {
+    $schemas = (array) boxOfficeOpenApi()['components']['schemas'];
+
+    expect($schemas['FollowUpResource']['required'] ?? [])->toBe([
+        'payment', 'name', 'state', 'attempts', 'attempted_at', 'lease_expires_at', 'error_code', 'receipt', 'received_at',
+        'reconciliation', 'remote_delivery_state', 'remote_processor_state', 'checked_at', 'status_next_at', 'created_at', 'updated_at',
+    ])
+        ->and($schemas['FollowUpResource']['properties']['state']['enum'] ?? [])->toBe(['pending', 'sending', 'delivered', 'unknown', 'failed'])
+        ->and($schemas['RecoveryResource']['required'] ?? [])->toBe([
+            'payment', 'subject_type', 'subject_id', 'operation', 'actor', 'evidence', 'outcome', 'previous_state', 'gateway_view', 'keys', 'created_at',
+        ])
+        ->and($schemas['RecoveryResource']['properties']['outcome']['enum'] ?? [])->toBe(['previewed', 'refused', 'applied', 'not_applied']);
+});
+
+it('types the request fields that take a JSON object as objects', function (string $component, string $path): void {
+    $schema = (array) boxOfficeOpenApi()['components']['schemas'][$component];
+
+    foreach (explode('.', $path) as $field) {
+        $schema = (array) ($schema['properties'][$field] ?? []);
+    }
+
+    expect($schema['type'] ?? null)->toBe('object')
+        ->and($schema)->not->toHaveKey('items')
+        ->and($schema['description'] ?? '')->not->toBe('');
+})->with([
+    ['StorePaymentRequest', 'payment_method.gateway_payload'],
+    ['StorePaymentRequest', 'payable'],
+    ['StorePaymentSessionRequest', 'payable'],
+    ['StoreMethodRequest', 'gateway_payload'],
+    ['ConfirmPaymentRequest', 'payload'],
+    ['ConfirmMethodSetupRequest', 'payload'],
+]);
+
+it('lists the properties of the approval in an approval problem', function (): void {
+    $approval = boxOfficeOpenApi()['components']['schemas']['ApprovalProblem']['properties']['approval'] ?? [];
+
+    expect($approval['type'] ?? null)->toBe('object')
+        ->and(array_keys($approval['properties'] ?? []))->toBe(['id', 'action', 'status', 'method', 'methods', 'destination', 'expires_at', 'title', 'summary', 'passkey_options'])
+        ->and($approval['required'] ?? [])->toBe(['id', 'action', 'status', 'methods', 'expires_at', 'title', 'summary']);
+});

@@ -188,6 +188,199 @@
                 }
             }
         },
+        "/follow-ups": {
+            "get": {
+                "operationId": "box-office.follow-ups.index",
+                "tags": [
+                    "FollowUp"
+                ],
+                "parameters": [
+                    {
+                        "name": "payment",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 64
+                        }
+                    },
+                    {
+                        "name": "state",
+                        "in": "query",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/FollowUpState"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 255
+                        }
+                    },
+                    {
+                        "name": "needs_attention",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of `FollowUpResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/FollowUpResource"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer"
+                                                },
+                                                "from": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                },
+                                                "path": {
+                                                    "type": "string"
+                                                },
+                                                "per_page": {
+                                                    "type": "integer"
+                                                },
+                                                "to": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "from",
+                                                "last_page",
+                                                "path",
+                                                "per_page",
+                                                "to",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "description": "The request is not valid (`validation_error`, with `errors` by field) Problem types: `urn:box-office:problem:validation_error`.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/gateway-events": {
             "get": {
                 "operationId": "box-office.gateway-events.index",
@@ -3063,6 +3256,181 @@
                 }
             }
         },
+        "/recoveries": {
+            "get": {
+                "operationId": "box-office.recoveries.index",
+                "tags": [
+                    "Recovery"
+                ],
+                "parameters": [
+                    {
+                        "name": "payment",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 64
+                        }
+                    },
+                    {
+                        "name": "outcome",
+                        "in": "query",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/RecoveryOutcome"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of `RecoveryResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/RecoveryResource"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer"
+                                                },
+                                                "from": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last_page": {
+                                                    "type": "integer"
+                                                },
+                                                "path": {
+                                                    "type": "string"
+                                                },
+                                                "per_page": {
+                                                    "type": "integer"
+                                                },
+                                                "to": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "total": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "from",
+                                                "last_page",
+                                                "path",
+                                                "per_page",
+                                                "to",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "description": "The request is not valid (`validation_error`, with `errors` by field) Problem types: `urn:box-office:problem:validation_error`.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Problem"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/webhooks/{gateway}": {
             "post": {
                 "operationId": "box-office.webhooks.receive",
@@ -3278,7 +3646,64 @@
                     },
                     "approval": {
                         "type": "object",
-                        "description": "The approval: id, action, status, method, usable methods, masked destination, expiry, title and summary (amount and currency, payable, payer, method brand and last four)."
+                        "description": "The approval to answer. Never the code or the full destination.",
+                        "properties": {
+                            "id": {
+                                "type": "string",
+                                "description": "The approval's id: send it back as `approval_id`."
+                            },
+                            "action": {
+                                "type": "string",
+                                "description": "The approval key, such as `box-office.payment.capture`."
+                            },
+                            "status": {
+                                "type": "string",
+                                "description": "Guardian's approval status, such as `pending`."
+                            },
+                            "method": {
+                                "type": "string",
+                                "description": "The method the code went by (email, sms, totp, passkey)."
+                            },
+                            "methods": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string"
+                                },
+                                "description": "The methods the holder may approve with."
+                            },
+                            "destination": {
+                                "type": "string",
+                                "description": "Where the code went, masked."
+                            },
+                            "expires_at": {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            "title": {
+                                "type": "string",
+                                "description": "What is being approved, for the holder."
+                            },
+                            "summary": {
+                                "type": "object",
+                                "additionalProperties": {
+                                    "type": "string"
+                                },
+                                "description": "The facts the holder approves, by label (amount and currency, payable, payer, method brand and last four)."
+                            },
+                            "passkey_options": {
+                                "type": "object",
+                                "description": "WebAuthn request options, when the method is a passkey."
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "action",
+                            "status",
+                            "methods",
+                            "expires_at",
+                            "title",
+                            "summary"
+                        ]
                     },
                     "retry_after": {
                         "type": "integer"
@@ -3554,11 +3979,10 @@
                 "description": "`POST method-setups/{setup}/confirm`: the client SDK's result after a\nnext action. Answers `200` with the setup (and its method once saved),\n`402 method_declined` or `503 gateway_unavailable`.",
                 "properties": {
                     "payload": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "minItems": 1
+                        "type": "object",
+                        "description": "The client SDK's result after the next action (3-D Secure or a redirect), passed to the gateway as is. Never card data.",
+                        "additionalProperties": true,
+                        "minProperties": 1
                     },
                     "card_number": {
                         "type": "string"
@@ -3604,11 +4028,10 @@
                 "description": "`POST payments/{payment}/confirm`: the client SDK's result after a next\naction. Answers `200` with the payment, or `402 payment_declined`.",
                 "properties": {
                     "payload": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "minItems": 1
+                        "type": "object",
+                        "description": "The client SDK's result after the next action (3-D Secure or a redirect), passed to the gateway as is. Never card data.",
+                        "additionalProperties": true,
+                        "minProperties": 1
                     },
                     "card_number": {
                         "type": "string"
@@ -3768,6 +4191,147 @@
                     "requires_reconciliation"
                 ],
                 "title": "EventStatus"
+            },
+            "FollowUpResource": {
+                "properties": {
+                    "payment": {
+                        "description": "The payment's public id.",
+                        "type": "string"
+                    },
+                    "name": {
+                        "description": "The follow-up handler's name.",
+                        "type": "string"
+                    },
+                    "state": {
+                        "enum": [
+                            "pending",
+                            "sending",
+                            "delivered",
+                            "unknown",
+                            "failed"
+                        ],
+                        "type": "string"
+                    },
+                    "attempts": {
+                        "type": "integer"
+                    },
+                    "attempted_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "lease_expires_at": {
+                        "description": "When the current delivery's lease runs out.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "error_code": {
+                        "description": "Why the last delivery failed or its outcome is unknown.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "receipt": {
+                        "description": "The remote system's receipt for the delivery.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "received_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reconciliation": {
+                        "description": "What the last remote status check found.",
+                        "enum": [
+                            "matched",
+                            "pending",
+                            "not_found",
+                            "mismatch",
+                            "failed",
+                            "unavailable"
+                        ],
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "remote_delivery_state": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "remote_processor_state": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "checked_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "status_next_at": {
+                        "description": "When the remote status is checked next.",
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "payment",
+                    "name",
+                    "state",
+                    "attempts",
+                    "attempted_at",
+                    "lease_expires_at",
+                    "error_code",
+                    "receipt",
+                    "received_at",
+                    "reconciliation",
+                    "remote_delivery_state",
+                    "remote_processor_state",
+                    "checked_at",
+                    "status_next_at",
+                    "created_at",
+                    "updated_at"
+                ]
+            },
+            "FollowUpState": {
+                "type": "string",
+                "description": "Where a follow-up is: waiting (`pending`), leased to a delivery (`sending`), done (`delivered`), with an outcome nobody knows (`unknown`, never retried blindly), or given up (`failed`).\n",
+                "enum": [
+                    "pending",
+                    "sending",
+                    "delivered",
+                    "unknown",
+                    "failed"
+                ],
+                "title": "FollowUpState"
             },
             "GatewayEventResource": {
                 "properties": {
@@ -5310,6 +5874,94 @@
                 ],
                 "additionalProperties": true
             },
+            "RecoveryOutcome": {
+                "type": "string",
+                "description": "How a recovery run ended, as its `recoveries` row records it: shown only (`previewed`), refused by a guard (`refused`), applied (`applied`), or handed to the record action, which found nothing to change (`not_applied`: a repeat or an out-of-order move).\n",
+                "enum": [
+                    "previewed",
+                    "refused",
+                    "applied",
+                    "not_applied"
+                ],
+                "title": "RecoveryOutcome"
+            },
+            "RecoveryResource": {
+                "properties": {
+                    "payment": {
+                        "description": "The payment's public id.",
+                        "type": "string"
+                    },
+                    "subject_type": {
+                        "description": "What was recovered: payment, follow_up, capture or refund.",
+                        "type": "string"
+                    },
+                    "subject_id": {
+                        "description": "Its public id (a follow-up: payment id:name).",
+                        "type": "string"
+                    },
+                    "operation": {
+                        "description": "What the run did, such as payment.absent or release_claims.",
+                        "type": "string"
+                    },
+                    "actor": {
+                        "description": "The operator who ran it.",
+                        "type": "string"
+                    },
+                    "evidence": {
+                        "description": "What the operator checked before running it.",
+                        "type": "string"
+                    },
+                    "outcome": {
+                        "enum": [
+                            "previewed",
+                            "refused",
+                            "applied",
+                            "not_applied"
+                        ],
+                        "type": "string"
+                    },
+                    "previous_state": {
+                        "description": "The subject's state before the run.",
+                        "type": "object"
+                    },
+                    "gateway_view": {
+                        "description": "What the gateway reported, when it was asked.",
+                        "type": [
+                            "object",
+                            "null"
+                        ]
+                    },
+                    "keys": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": [
+                            "array",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "payment",
+                    "subject_type",
+                    "subject_id",
+                    "operation",
+                    "actor",
+                    "evidence",
+                    "outcome",
+                    "previous_state",
+                    "gateway_view",
+                    "keys",
+                    "created_at"
+                ]
+            },
             "RefundReason": {
                 "type": "string",
                 "description": "Why a refund is made, as the API accepts it. Drivers map it to their gateway's own vocabulary.\n",
@@ -5436,10 +6088,9 @@
                         "maxLength": 64
                     },
                     "gateway_payload": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
+                        "type": "object",
+                        "description": "The gateway client SDK's payment method payload (hosted fields or drop-in), passed to the gateway as is. Never card data.",
+                        "additionalProperties": true
                     },
                     "agreement": {
                         "anyOf": [
@@ -5641,10 +6292,9 @@
                         "maxLength": 64
                     },
                     "payable": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
+                        "type": "object",
+                        "description": "The selection to pay for, validated by the payable type's own `rules()` (keyed inside `payable`), such as `{\"invoices\": [\"INV-1\"]}`. Never card data.",
+                        "additionalProperties": true
                     },
                     "payment_method": {
                         "type": "object",
@@ -5654,10 +6304,9 @@
                                 "maxLength": 64
                             },
                             "gateway_payload": {
-                                "type": "array",
-                                "items": {
-                                    "type": "string"
-                                }
+                                "type": "object",
+                                "description": "The gateway client SDK's payment method payload (hosted fields or drop-in), passed to the gateway as is. Never card data.",
+                                "additionalProperties": true
                             }
                         }
                     },
@@ -5855,10 +6504,9 @@
                         "maxLength": 64
                     },
                     "payable": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
+                        "type": "object",
+                        "description": "The selection to pay for, validated by the payable type's own `rules()` (keyed inside `payable`), such as `{\"invoices\": [\"INV-1\"]}`. Never card data.",
+                        "additionalProperties": true
                     },
                     "capture_method": {
                         "anyOf": [

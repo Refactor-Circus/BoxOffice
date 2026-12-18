@@ -588,6 +588,7 @@ return [
         'view_events' => 'box-office.events.view',
         'replay_events' => 'box-office.events.replay',
         'view_audit' => 'box-office.audit.view',
+        'view_operations' => 'box-office.operations.view',
     ],
 
     'policies' => [

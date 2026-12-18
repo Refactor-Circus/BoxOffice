@@ -11,12 +11,17 @@ use RefactorCircus\BoxOffice\Support\Policies\Policy;
 
 /**
  * A payment's follow-ups: reading one needs
- * `view` on the payment. Follow-ups are written only by BoxOffice's jobs.
+ * `view` on the payment. Listing them across payments is for operators
+ * with `view_operations`. Follow-ups are written only by BoxOffice's jobs.
  */
 class FollowUpPolicy extends Policy
 {
-    public function viewAny(Model $user, PaymentModel $payment): bool
+    public function viewAny(Model $user, ?PaymentModel $payment = null): bool
     {
+        if ($payment === null) {
+            return $this->holds($user, 'view_operations');
+        }
+
         return $this->allowsOnParent($user, 'view', $payment);
     }
 

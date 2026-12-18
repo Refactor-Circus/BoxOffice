@@ -15,7 +15,8 @@ use RefactorCircus\Keystone\Support\ServiceProvider;
  * at boot, so nothing request-specific survives between Octane requests.
  *
  * New follow-ups go to the queue as one `DeliverFollowUpJob` each, once the
- * transaction that wrote them commits.
+ * transaction that wrote them commits. The `follow-ups` route is the
+ * operators' read of them.
  */
 class FollowUpServiceProvider extends ServiceProvider
 {
@@ -26,6 +27,8 @@ class FollowUpServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->loadApiRoutesFrom(__DIR__.'/routes.php');
+
         $this->app->make(FollowUps::class)->dispatchUsing(static function (array $ids): void {
             // The current container's dispatcher (Octane runs a copy per request).
             $dispatcher = app(Dispatcher::class);

@@ -11,13 +11,18 @@ use RefactorCircus\BoxOffice\Support\Policies\Policy;
 
 /**
  * A recovery is part of its payment's record: reading one needs `view` on
- * the payment. Recoveries are append-only and made only by the console
- * commands, so nobody may change or delete one.
+ * the payment; listing them across payments is for operators with
+ * `view_operations`. Recoveries are append-only and made only by the
+ * console commands, so nobody may change or delete one.
  */
 class RecoveryPolicy extends Policy
 {
-    public function viewAny(Model $user, PaymentModel $payment): bool
+    public function viewAny(Model $user, ?PaymentModel $payment = null): bool
     {
+        if ($payment === null) {
+            return $this->holds($user, 'view_operations');
+        }
+
         return $this->allowsOnParent($user, 'view', $payment);
     }
 

@@ -6,6 +6,7 @@ namespace Workbench\App\OpenApi;
 
 use Illuminate\JsonSchema\JsonSchemaTypeFactory;
 use Illuminate\Routing\Route;
+use RefactorCircus\BoxOffice\Domains\FollowUp\Resources\FollowUpResource;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Http\Middleware\RequireIdempotency;
 use RefactorCircus\BoxOffice\Domains\Method\Resources\MethodResource;
 use RefactorCircus\BoxOffice\Domains\Method\Resources\MethodSetupResource;
@@ -17,6 +18,7 @@ use RefactorCircus\BoxOffice\Domains\Payment\Resources\PaymentLineResource;
 use RefactorCircus\BoxOffice\Domains\Payment\Resources\PaymentResource;
 use RefactorCircus\BoxOffice\Domains\Payment\Resources\PaymentSessionResource;
 use RefactorCircus\BoxOffice\Domains\Payment\Resources\RefundResource;
+use RefactorCircus\BoxOffice\Domains\Recovery\Resources\RecoveryResource;
 use RefactorCircus\BoxOffice\Domains\Webhook\Resources\GatewayEventResource;
 use RefactorCircus\BoxOffice\Support\Approvals\ActionApprovals;
 use RefactorCircus\BoxOffice\Support\Problems\Problem;
@@ -31,7 +33,9 @@ use RefactorCircus\Keystone\Http\Resources\JsonResource;
  * the `Idempotency-Key` header on every idempotent POST and DELETE, the RFC
  * 9457 problem documents (`application/problem+json`) each route can
  * answer, Guardian's approval problems and answer fields on the five gated
- * routes, and the webhook routes, whose body and answers are the gateway's.
+ * routes, the request fields that take a JSON object (which Scramble reads
+ * from an `array` rule as a list of strings), and the webhook routes, whose
+ * body and answers are the gateway's.
  *
  * Every value is fixed, so the export is the same on every machine and run.
  */
@@ -60,7 +64,35 @@ final class BoxOfficeOpenApi
         MethodSetupResource::class,
         PayableResource::class,
         GatewayEventResource::class,
+        FollowUpResource::class,
+        RecoveryResource::class,
         AuditEntryResource::class,
+    ];
+
+    /**
+     * The request fields that take a JSON object, by request component and
+     * dotted property path, with what they hold. Scramble reads their
+     * `array` rule as a list of strings.
+     *
+     * @var array<string, array<string, string>>
+     */
+    private const array OBJECT_FIELDS = [
+        'StorePaymentRequest' => [
+            'payable' => 'The selection to pay for, validated by the payable type\'s own `rules()` (keyed inside `payable`), such as `{"invoices": ["INV-1"]}`. Never card data.',
+            'payment_method.gateway_payload' => 'The gateway client SDK\'s payment method payload (hosted fields or drop-in), passed to the gateway as is. Never card data.',
+        ],
+        'StorePaymentSessionRequest' => [
+            'payable' => 'The selection to pay for, validated by the payable type\'s own `rules()` (keyed inside `payable`), such as `{"invoices": ["INV-1"]}`. Never card data.',
+        ],
+        'StoreMethodRequest' => [
+            'gateway_payload' => 'The gateway client SDK\'s payment method payload (hosted fields or drop-in), passed to the gateway as is. Never card data.',
+        ],
+        'ConfirmPaymentRequest' => [
+            'payload' => 'The client SDK\'s result after the next action (3-D Secure or a redirect), passed to the gateway as is. Never card data.',
+        ],
+        'ConfirmMethodSetupRequest' => [
+            'payload' => 'The client SDK\'s result after the next action (3-D Secure or a redirect), passed to the gateway as is. Never card data.',
+        ],
     ];
 
     /**
@@ -96,6 +128,8 @@ final class BoxOfficeOpenApi
         'box-office.method-setups.confirm' => [200 => ['item', MethodSetupResource::class]],
         'box-office.gateway-events.index' => [200 => ['page', GatewayEventResource::class]],
         'box-office.gateway-events.replay' => [200 => ['item', GatewayEventResource::class, 'The event as processing left it.']],
+        'box-office.follow-ups.index' => [200 => ['page', FollowUpResource::class]],
+        'box-office.recoveries.index' => [200 => ['page', RecoveryResource::class]],
         'box-office.history.index' => [200 => ['cursor', AuditEntryResource::class, 'A cursor page of Keen\'s `AuditEntryResource`: BoxOffice\'s history, or one record\'s (`subject_type`, `subject_id`).']],
     ];
 
@@ -157,7 +191,7 @@ final class BoxOfficeOpenApi
         $document['security'] = [['passport' => []]];
 
         $components = self::arr($document['components'] ?? []);
-        $components['schemas'] = [...self::arr($components['schemas'] ?? []), ...self::schemas()];
+        $components['schemas'] = [...self::objectFields(self::arr($components['schemas'] ?? [])), ...self::schemas()];
         $components['responses'] = [...self::arr($components['responses'] ?? []), ...self::responses()];
         $components['parameters'] = ['IdempotencyKey' => self::idempotencyKey()];
         $components['headers'] = self::headers();
@@ -501,7 +535,23 @@ final class BoxOfficeOpenApi
                 'status' => ['type' => 'integer'],
                 'detail' => ['type' => 'string'],
                 'code' => ['type' => 'string'],
-                'approval' => ['type' => 'object', 'description' => 'The approval: id, action, status, method, usable methods, masked destination, expiry, title and summary (amount and currency, payable, payer, method brand and last four).'],
+                'approval' => [
+                    'type' => 'object',
+                    'description' => 'The approval to answer. Never the code or the full destination.',
+                    'properties' => [
+                        'id' => ['type' => 'string', 'description' => 'The approval\'s id: send it back as `approval_id`.'],
+                        'action' => ['type' => 'string', 'description' => 'The approval key, such as `box-office.payment.capture`.'],
+                        'status' => ['type' => 'string', 'description' => 'Guardian\'s approval status, such as `pending`.'],
+                        'method' => ['type' => 'string', 'description' => 'The method the code went by (email, sms, totp, passkey).'],
+                        'methods' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'The methods the holder may approve with.'],
+                        'destination' => ['type' => 'string', 'description' => 'Where the code went, masked.'],
+                        'expires_at' => ['type' => 'string', 'format' => 'date-time'],
+                        'title' => ['type' => 'string', 'description' => 'What is being approved, for the holder.'],
+                        'summary' => ['type' => 'object', 'additionalProperties' => ['type' => 'string'], 'description' => 'The facts the holder approves, by label (amount and currency, payable, payer, method brand and last four).'],
+                        'passkey_options' => ['type' => 'object', 'description' => 'WebAuthn request options, when the method is a passkey.'],
+                    ],
+                    'required' => ['id', 'action', 'status', 'methods', 'expires_at', 'title', 'summary'],
+                ],
                 'retry_after' => ['type' => 'integer'],
             ],
             'required' => ['type', 'title', 'status', 'code'],
@@ -521,6 +571,57 @@ final class BoxOfficeOpenApi
         ];
 
         return $schemas;
+    }
+
+    /**
+     * Type each request field in `OBJECT_FIELDS` as a JSON object.
+     *
+     * @param  array<array-key, mixed>  $schemas
+     * @return array<array-key, mixed>
+     */
+    private static function objectFields(array $schemas): array
+    {
+        foreach (self::OBJECT_FIELDS as $component => $fields) {
+            if (! isset($schemas[$component])) {
+                continue;
+            }
+
+            $schema = self::arr($schemas[$component]);
+
+            foreach ($fields as $path => $description) {
+                $schema = self::withObjectField($schema, explode('.', $path), $description);
+            }
+
+            $schemas[$component] = $schema;
+        }
+
+        return $schemas;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $schema
+     * @param  list<string>  $path
+     * @return array<array-key, mixed>
+     */
+    private static function withObjectField(array $schema, array $path, string $description): array
+    {
+        $field = array_shift($path);
+        $properties = self::arr($schema['properties'] ?? []);
+
+        if ($field === null || ! isset($properties[$field])) {
+            return $schema;
+        }
+
+        $current = self::arr($properties[$field]);
+        // A required `array` rule (Scramble's `minItems: 1`) refuses an empty object.
+        $nonEmpty = isset($current['minItems']) ? ['minProperties' => $current['minItems']] : [];
+
+        $properties[$field] = $path === []
+            ? ['type' => 'object', 'description' => $description, 'additionalProperties' => true, ...$nonEmpty]
+            : self::withObjectField($current, $path, $description);
+        $schema['properties'] = $properties;
+
+        return $schema;
     }
 
     /**

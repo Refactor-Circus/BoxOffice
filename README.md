@@ -394,6 +394,8 @@ Behind `box-office.routes.middleware`, under `box-office.routes.prefix` (`/box-o
 | `POST method-setups/{setup}/confirm` | `box-office.method-setups.confirm` | `update` |
 | `GET gateway-events` | `box-office.gateway-events.index` | `box-office.events.view` |
 | `POST gateway-events/{event}/replay` | `box-office.gateway-events.replay` | `box-office.events.replay` |
+| `GET follow-ups` | `box-office.follow-ups.index` | `box-office.operations.view` |
+| `GET recoveries` | `box-office.recoveries.index` | `box-office.operations.view` |
 | `GET history` | `box-office.history.index` (Keen) | `box-office.audit.view`, or `view` on the record |
 | `POST webhooks/{gateway}` | `box-office.webhooks.receive` | the gateway's signature |
 | `POST webhooks/{gateway}/tokens` | `box-office.webhooks.tokens` | the gateway's signature |
@@ -446,6 +448,7 @@ People see and act on their own payments and methods. While `box-office.authoriz
 | `box-office.events.view` | Read the gateway webhook inbox. | admin |
 | `box-office.events.replay` | Replay a stored gateway webhook event. | admin |
 | `box-office.audit.view` | Read BoxOffice's whole history in the audit log. | admin |
+| `box-office.operations.view` | See follow-ups and recovery runs across payments. | admin |
 
 Rename an ability by pointing its key in `box-office.abilities` at another name; replace a policy in `box-office.policies`.
 

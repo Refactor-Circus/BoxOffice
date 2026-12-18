@@ -12,6 +12,7 @@ use RefactorCircus\BoxOffice\Domains\Method\MethodServiceProvider;
 use RefactorCircus\BoxOffice\Domains\Payable\PayableServiceProvider;
 use RefactorCircus\BoxOffice\Domains\Payer\PayerServiceProvider;
 use RefactorCircus\BoxOffice\Domains\Payment\PaymentServiceProvider;
+use RefactorCircus\BoxOffice\Domains\Recovery\RecoveryServiceProvider;
 use RefactorCircus\BoxOffice\Domains\Webhook\WebhookServiceProvider;
 
 /**
@@ -19,9 +20,9 @@ use RefactorCircus\BoxOffice\Domains\Webhook\WebhookServiceProvider;
  * routes, bindings and listeners stay inside the domain.
  *
  * The domains are Gateway, Payer, Payable, Payment, Method, Webhook,
- * FollowUp, Idempotency and Recovery. A domain gets a provider once it has
- * wiring of its own (routes, bindings, listeners); until then it is not
- * listed here.
+ * FollowUp, Idempotency and Recovery; each has wiring of its own (routes,
+ * bindings, listeners). A new domain gets a provider once it has some;
+ * until then it is not listed here.
  */
 class DomainServiceProvider extends ServiceProvider
 {
@@ -39,6 +40,7 @@ class DomainServiceProvider extends ServiceProvider
         MethodServiceProvider::class,
         FollowUpServiceProvider::class,
         WebhookServiceProvider::class,
+        RecoveryServiceProvider::class,
     ];
 
     public function register(): void

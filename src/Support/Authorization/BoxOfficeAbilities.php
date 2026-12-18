@@ -43,6 +43,8 @@ final class BoxOfficeAbilities
 
     public const string VIEW_AUDIT = 'box-office.audit.view';
 
+    public const string VIEW_OPERATIONS = 'box-office.operations.view';
+
     /**
      * Every ability BoxOffice declares, with its description.
      *
@@ -61,6 +63,7 @@ final class BoxOfficeAbilities
         self::VIEW_EVENTS => 'Read the gateway webhook inbox.',
         self::REPLAY_EVENTS => 'Replay a stored gateway webhook event.',
         self::VIEW_AUDIT => "Read BoxOffice's whole history in the audit log.",
+        self::VIEW_OPERATIONS => 'See follow-ups and recovery runs across payments.',
     ];
 
     /**
@@ -88,6 +91,7 @@ final class BoxOfficeAbilities
         'view_events' => self::VIEW_EVENTS,
         'replay_events' => self::REPLAY_EVENTS,
         'view_audit' => self::VIEW_AUDIT,
+        'view_operations' => self::VIEW_OPERATIONS,
     ];
 
     /**

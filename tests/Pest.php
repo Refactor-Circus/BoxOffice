@@ -112,6 +112,10 @@ const PARITY_EXCEPTIONS = [
     // was done to a payment.
     'ListPaymentEventsAction' => ['mcp'],
     'ReplayGatewayEventAction' => ['mcp'],
+    // Operator reads for the Atrium module: recovery stays an operator tool
+    // (v0.1 Q-4), and follow-ups are its input.
+    'ListFollowUpsAction' => ['mcp'],
+    'ListRecoveriesAction' => ['mcp'],
 ];
 
 /**
