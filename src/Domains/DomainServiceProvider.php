@@ -12,6 +12,7 @@ use RefactorCircus\BoxOffice\Domains\Method\MethodServiceProvider;
 use RefactorCircus\BoxOffice\Domains\Payable\PayableServiceProvider;
 use RefactorCircus\BoxOffice\Domains\Payer\PayerServiceProvider;
 use RefactorCircus\BoxOffice\Domains\Payment\PaymentServiceProvider;
+use RefactorCircus\BoxOffice\Domains\Webhook\WebhookServiceProvider;
 
 /**
  * Registers each domain's own service provider, in a loop, so a domain's
@@ -37,6 +38,7 @@ class DomainServiceProvider extends ServiceProvider
         PaymentServiceProvider::class,
         MethodServiceProvider::class,
         FollowUpServiceProvider::class,
+        WebhookServiceProvider::class,
     ];
 
     public function register(): void

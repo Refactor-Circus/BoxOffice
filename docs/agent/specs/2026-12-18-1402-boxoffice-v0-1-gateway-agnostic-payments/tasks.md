@@ -61,8 +61,8 @@ depends on: 5, 6
 files: src/Domains/Webhook/**, tests/Feature/Webhook/**
 criteria: 43, 44, 45, 46
 
-- [ ] 7.1 Write tests: 503 without secret, 403 bad signature/environment, acknowledgement before processing, raw payload stored encrypted, dedupe, only new ids queued, routing per category, out-of-order and duplicate, mismatch, unmatched, unsupported, idempotent re-processing, replay command and route, prune
-- [ ] 7.2 Implement RecordGatewayEvents/ProcessGatewayEvent/ReplayGatewayEvent/PruneGatewayEvents actions, ProcessGatewayEventJob, webhook controller and routes, gateway-events read routes
+- [x] 7.1 Write tests: 503 without secret, 403 bad signature/environment, acknowledgement before processing, raw payload stored encrypted, dedupe, only new ids queued, routing per category, out-of-order and duplicate, mismatch, unmatched, unsupported, idempotent re-processing, replay command and route, prune
+- [x] 7.2 Implement RecordGatewayEvents/ProcessGatewayEvent/ReplayGatewayEvent/PruneGatewayEvents actions, ProcessGatewayEventJob, webhook controller and routes, gateway-events read routes
 - [ ] 7.3 Run composer test:unit; all green
 
 ## Group 8: Follow-ups, recovery and console
