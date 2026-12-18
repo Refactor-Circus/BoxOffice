@@ -23,9 +23,9 @@ depends on: 2
 files: client/**, bin/client-stamp.php, composer.json, .gitattributes, .gitignore, tests/Feature/OpenApiTest.php
 criteria: 11, 12, 13
 
-- [ ] 3.1 Write tests: stamp matches `openapi.json`, schema names every path, package manifest pins, `/client` ships
-- [ ] 3.2 Implement `client/`, `bin/client-stamp.php`, `composer client:generate`; generate and build
-- [ ] 3.3 Run composer test:unit; all green
+- [x] 3.1 Write tests: stamp matches `openapi.json`, schema names every path, package manifest pins, `/client` ships
+- [x] 3.2 Implement `client/`, `bin/client-stamp.php`, `composer client:generate`; generate and build
+- [x] 3.3 Run composer test:unit; all green
 
 ## Group 4: Atrium module
 depends on: 3
