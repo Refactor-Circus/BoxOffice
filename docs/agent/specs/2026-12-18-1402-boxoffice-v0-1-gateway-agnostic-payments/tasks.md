@@ -70,9 +70,9 @@ depends on: 7
 files: src/Domains/FollowUp/** (beyond group 4), src/Domains/Recovery/**, src/Domains/*/Console/**, src/BoxOfficeServiceProvider.php (commands, schedule), tests/Feature/FollowUp/**, tests/Feature/Recovery/**, tests/Feature/Console/**
 criteria: 12 (rotate command), 15 (command, schedule), 51, 52, 53, 54, 55, 56, 57, 58, 59
 
-- [ ] 8.1 Write tests: delivery lease/outcomes/late write/exhaustion; status polling and mismatch; lease expiry; issue report once a day; recover preview/apply guards; release-claims; rotate; dispatch-pending; schedule registration; read-only command footers
-- [ ] 8.2 Implement jobs, actions, commands, schedule
-- [ ] 8.3 Run composer test:unit; all green
+- [x] 8.1 Write tests: delivery lease/outcomes/late write/exhaustion; status polling and mismatch; lease expiry; issue report once a day; recover preview/apply guards; release-claims; rotate; dispatch-pending; schedule registration; read-only command footers
+- [x] 8.2 Implement jobs, actions, commands, schedule
+- [x] 8.3 Run composer test:unit; all green
 
 ## Group 9: MCP, Guardian approvals and Keen
 depends on: 5, 6

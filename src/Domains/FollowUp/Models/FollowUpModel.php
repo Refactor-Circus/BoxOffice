@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 use RefactorCircus\BoxOffice\Database\Factories\FollowUpFactory;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Enums\FollowUpState;
+use RefactorCircus\BoxOffice\Domains\FollowUp\Enums\Reconciliation;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Models\Concerns\DispatchesModelEvents;
@@ -32,7 +33,7 @@ use RefactorCircus\Keystone\Models\Concerns\DispatchesModelEvents;
  * @property Carbon|null $received_at
  * @property int $status_attempts
  * @property Carbon|null $status_next_at
- * @property string|null $reconciliation
+ * @property Reconciliation|null $reconciliation
  * @property string|null $remote_delivery_state
  * @property string|null $remote_processor_state
  * @property Carbon|null $checked_at
@@ -110,6 +111,7 @@ final class FollowUpModel extends Model
             'received_at' => 'datetime',
             'status_attempts' => 'integer',
             'status_next_at' => 'datetime',
+            'reconciliation' => Reconciliation::class,
             'checked_at' => 'datetime',
             'issue_reported_at' => 'array',
         ];

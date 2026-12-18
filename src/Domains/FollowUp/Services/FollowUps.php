@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace RefactorCircus\BoxOffice\Domains\FollowUp\Services;
 
+use Carbon\CarbonInterface;
 use Closure;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Container\Container;
@@ -57,6 +58,14 @@ final class FollowUps
         return $handlers;
     }
 
+    /**
+     * Whether a handler is registered under the name.
+     */
+    public function has(string $name): bool
+    {
+        return array_key_exists($name, $this->handlers());
+    }
+
     public function handler(string $name): FollowUp
     {
         $class = $this->handlers()[$name] ?? throw new LogicException(sprintf('No follow-up handler is named [%s].', $name));
@@ -88,11 +97,44 @@ final class FollowUps
             }
         }
 
-        if ($created !== []) {
-            Transactions::afterCommit(function () use ($created): void {
-                $this->dispatch($created);
-            });
+        $this->dispatchAfterCommit($created);
+    }
+
+    /**
+     * Hand follow-ups to their delivery once the open transaction commits
+     * (at once when none is open).
+     *
+     * @param  list<int>  $ids
+     */
+    public function dispatchAfterCommit(array $ids): void
+    {
+        if ($ids === []) {
+            return;
         }
+
+        Transactions::afterCommit(function () use ($ids): void {
+            $this->dispatch($ids);
+        });
+    }
+
+    /**
+     * Hand every `pending` follow-up unchanged since before `$before` to its
+     * delivery (`box-office:dispatch-pending`): retries, parked ones, and
+     * any whose dispatch after commit was lost. Fresher ones were just
+     * dispatched. Returns how many were handed over.
+     */
+    public function dispatchPending(CarbonInterface $before): int
+    {
+        $ids = array_values(array_map(intval(...), FollowUpModel::query()
+            ->where('state', FollowUpState::Pending)
+            ->where('updated_at', '<=', $before)
+            ->orderBy('id')
+            ->pluck('id')
+            ->all()));
+
+        $this->dispatch($ids);
+
+        return count($ids);
     }
 
     /**
@@ -113,7 +155,7 @@ final class FollowUps
     {
         $dispatcher = $this->dispatcher;
 
-        if ($dispatcher !== null) {
+        if ($dispatcher !== null && $ids !== []) {
             rescue(static function () use ($dispatcher, $ids): void {
                 $dispatcher($ids);
             });

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace RefactorCircus\BoxOffice;
 
+use Illuminate\Console\Command;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Foundation\Application;
@@ -13,6 +15,16 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use RefactorCircus\BoxOffice\Domains\DomainServiceProvider;
+use RefactorCircus\BoxOffice\Domains\FollowUp\Jobs\CheckFollowUpStatusJob;
+use RefactorCircus\BoxOffice\Domains\Idempotency\Console\Commands\PruneIdempotencyKeysCommand;
+use RefactorCircus\BoxOffice\Domains\Recovery\Console\Commands\DispatchPendingCommand;
+use RefactorCircus\BoxOffice\Domains\Recovery\Console\Commands\InspectPaymentCommand;
+use RefactorCircus\BoxOffice\Domains\Recovery\Console\Commands\RecoverCommand;
+use RefactorCircus\BoxOffice\Domains\Recovery\Console\Commands\ReleaseClaimsCommand;
+use RefactorCircus\BoxOffice\Domains\Recovery\Console\Commands\RotateEncryptionCommand;
+use RefactorCircus\BoxOffice\Domains\Webhook\Console\Commands\ListWebhooksCommand;
+use RefactorCircus\BoxOffice\Domains\Webhook\Console\Commands\PruneWebhooksCommand;
+use RefactorCircus\BoxOffice\Domains\Webhook\Console\Commands\ReplayWebhookCommand;
 use RefactorCircus\BoxOffice\Mcp\BoxOfficeServer;
 use RefactorCircus\BoxOffice\Support\Approvals\ActionApprovals;
 use RefactorCircus\BoxOffice\Support\Audit\BoxOfficeAudit;
@@ -26,6 +38,23 @@ use RefactorCircus\Keystone\Support\PackageServiceProvider;
 
 class BoxOfficeServiceProvider extends PackageServiceProvider
 {
+    /**
+     * The console commands (console only).
+     *
+     * @var list<class-string<Command>>
+     */
+    public const array COMMANDS = [
+        DispatchPendingCommand::class,
+        InspectPaymentCommand::class,
+        RecoverCommand::class,
+        ReleaseClaimsCommand::class,
+        RotateEncryptionCommand::class,
+        ListWebhooksCommand::class,
+        ReplayWebhookCommand::class,
+        PruneWebhooksCommand::class,
+        PruneIdempotencyKeysCommand::class,
+    ];
+
     /**
      * BoxOffice authorizes calls through the Gate unless an application
      * turns `box-office.authorization.enabled` off.
@@ -99,6 +128,37 @@ class BoxOfficeServiceProvider extends PackageServiceProvider
         $this->publishesMigrations([
             __DIR__.'/../database/migrations' => database_path('migrations'),
         ], ['box-office', 'box-office-migrations']);
+
+        $this->commands(self::COMMANDS);
+
+        $this->registerSchedule();
+    }
+
+    /**
+     * BoxOffice's sweeps (AC 15, 53, 57), unless `box-office.schedule.enabled`
+     * is false: `dispatch-pending` every five minutes without overlapping,
+     * the idempotency prune hourly, the webhook payload prune daily, and the
+     * follow-up status checks every five minutes while
+     * `box-office.follow_ups.status.enabled` is true. Read when the
+     * scheduler resolves, so the host's config applies.
+     */
+    private function registerSchedule(): void
+    {
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule, Application $app): void {
+            $config = $app->make(Repository::class);
+
+            if ($config->get('box-office.schedule.enabled') === false) {
+                return;
+            }
+
+            $schedule->command(DispatchPendingCommand::class)->everyFiveMinutes()->withoutOverlapping();
+            $schedule->command(PruneIdempotencyKeysCommand::class)->hourly();
+            $schedule->command(PruneWebhooksCommand::class)->daily();
+
+            if ($config->get('box-office.follow_ups.status.enabled') === true) {
+                $schedule->job(new CheckFollowUpStatusJob)->everyFiveMinutes()->name('box-office:follow-ups:check-status')->withoutOverlapping();
+            }
+        });
     }
 
     /**

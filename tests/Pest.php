@@ -83,6 +83,20 @@ const PARITY_EXCEPTIONS = [
     'ProcessGatewayEventAction' => ['http', 'mcp'],
     'PruneGatewayEventsAction' => ['http', 'mcp'],
     'ReconcileUnmatchedTokenEventsAction' => ['http', 'mcp'],
+    // Follow-up delivery, status checks and the sweeps run on the queue
+    // and the schedule.
+    'DeliverFollowUpAction' => ['http', 'mcp'],
+    'RecordFollowUpOutcomeAction' => ['http', 'mcp'],
+    'CheckFollowUpStatusAction' => ['http', 'mcp'],
+    'ExpireFollowUpLeasesAction' => ['http', 'mcp'],
+    'ReportPaymentIssuesAction' => ['http', 'mcp'],
+    // Operator-only (D-15): recoveries, claim release and key rotation are
+    // console commands, never an API or an agent's tool.
+    'RecoverPaymentAction' => ['http', 'mcp'],
+    'RecoverFollowUpAction' => ['http', 'mcp'],
+    'RecoverOperationAction' => ['http', 'mcp'],
+    'ReleaseClaimsAction' => ['http', 'mcp'],
+    'RotateEncryptionAction' => ['http', 'mcp'],
     // Gateways post webhooks; agents do not.
     'RecordGatewayEventsAction' => ['mcp'],
     // Card entry, 3DS returns and hosted checkout need the payer's browser
