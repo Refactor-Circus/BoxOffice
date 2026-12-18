@@ -7,9 +7,9 @@ depends on: none
 files: composer.json, config/box-office.php, src/BoxOffice.php, src/BoxOfficeServiceProvider.php, src/Facades/BoxOffice.php, src/Exceptions/*, src/Http/Requests/Request.php, src/Support/{Tables,Money,Currency,PublicId}.php, src/Support/Currencies/iso4217.php, src/Support/Encryption/*, src/Support/Problems/*, src/Support/Authorization/BoxOfficeAbilities.php, src/Support/Policies/Policy.php, src/Domains/DomainServiceProvider.php, src/Domains/*/Models/*, src/Domains/*/Policies/*, src/Domains/*/Events/*{Hook}Event.php (lifecycle), src/Domains/*/Enums/*, database/migrations/*, database/factories/*, lang/en/*, tests/TestCase.php, tests/Pest.php, tests/ArchTest.php, tests/Unit/{Money,Currency,BlindIndex,PaymentStatus}Test.php, tests/Feature/{Models,Provider,Encryption}Test.php
 criteria: 1, 2, 5, 6, 8, 9, 10, 11, 12 (casts, keys, blind index), 18 (transition table), 64
 
-- [ ] 1.1 Write tests: Money/Currency units (JPY 0, USD 2, KWD 3, cross-currency refusal, no floats), PaymentStatus transitions, blind index, encrypted casts under current and previous keys, every model's table/connection/factory/lifecycle events, append-only consent and recovery, provider wiring (config merge, abilities, policies)
-- [ ] 1.2 Implement config, Tables, migrations, models, factories, policies, lifecycle events, enums, Money/Currency (bundled ISO 4217), PublicId, encryption (cast, key ring, blind index), problem rendering, base request and exception hierarchy, abilities, provider and facade skeleton
-- [ ] 1.3 Run composer test:unit; all green
+- [x] 1.1 Write tests: Money/Currency units (JPY 0, USD 2, KWD 3, cross-currency refusal, no floats), PaymentStatus transitions, blind index, encrypted casts under current and previous keys, every model's table/connection/factory/lifecycle events, append-only consent and recovery, provider wiring (config merge, abilities, policies)
+- [x] 1.2 Implement config, Tables, migrations, models, factories, policies, lifecycle events, enums, Money/Currency (bundled ISO 4217), PublicId, encryption (cast, key ring, blind index), problem rendering, base request and exception hierarchy, abilities, provider and facade skeleton
+- [x] 1.3 Run composer test:unit; all green
 
 ## Group 2: Gateway domain and drivers
 depends on: 1

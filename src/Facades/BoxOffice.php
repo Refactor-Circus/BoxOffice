@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Facade;
 /**
  * @see \RefactorCircus\BoxOffice\BoxOffice
  */
-class BoxOffice extends Facade
+final class BoxOffice extends Facade
 {
     protected static function getFacadeAccessor(): string
     {

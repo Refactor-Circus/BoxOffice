@@ -46,7 +46,8 @@
     },
     "autoload": {
         "psr-4": {
-            "RefactorCircus\\BoxOffice\\": "src/"
+            "RefactorCircus\\BoxOffice\\": "src/",
+            "RefactorCircus\\BoxOffice\\Database\\Factories\\": "database/factories/"
         }
     },
     "autoload-dev": {

@@ -10,6 +10,22 @@ This repository is a Laravel package. Keep the package focused, idiomatic, and e
 - Prefer explicit Laravel package code over helper abstractions unless the extension point is real.
 - Keep tests focused on observable package behavior through public APIs, service provider wiring, commands, routes, published resources, and documentation promises.
 
+## Domains
+
+`src/Domains/` holds exactly these, each with only the subdirectories it uses (architecture/domain-modules); `Domains\DomainServiceProvider` registers their providers in a loop:
+
+- `Gateway`: the driver contract and capability interfaces, `GatewayManager`, the Adyen and Fake drivers, the conformance suite.
+- `Payer`: who pays (`PayerResolver`) and their gateway customers (`CustomerModel`).
+- `Payable`: what can be paid for, registered by the host (`Payable` contract, `PayableRegistry`).
+- `Payment`: payments, lines, claims, captures, refunds and disputes, and the payment state machine (`PaymentStatus`).
+- `Method`: stored payment methods (encrypted tokens), method setups and the consent ledger.
+- `Webhook`: the gateway event inbox (`GatewayEventModel`) and its processing.
+- `FollowUp`: side effects of a secured payment, delivered under a lease.
+- `Idempotency`: the `Idempotency-Key` middleware and key store.
+- `Recovery`: operator recovery, claim release, key rotation and their audit (`RecoveryModel`).
+
+Shared code lives in `src/Support` (`Tables`, `Money`, `Currency`, `PublicId`, `Encryption\*`, `Problems\*`, `Authorization\*`, `Policies\Policy`) and `src/Exceptions` (`BoxOfficeException` and its shared subclasses).
+
 ## Quick Commands
 
 - Full validation: `composer test`
