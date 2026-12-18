@@ -27,3 +27,5 @@ composer.local.pending.json
 /docs/agent/specs/**/*.tmp.*
 /docs/agent/specs/*/*body*.md
 /docs/agent/specs/*/replay/
+/client/node_modules
+/atrium/node_modules

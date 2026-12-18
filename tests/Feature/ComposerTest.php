@@ -71,10 +71,10 @@ it('installs Scramble for development only', function (): void {
         ->and(boxOfficeComposer('require'))->not->toHaveKey('dedoc/scramble');
 });
 
-it('regenerates openapi.json in openapi:generate, with no TypeScript client yet', function (): void {
+it('regenerates openapi.json in openapi:generate, and the TypeScript client in client:generate', function (): void {
     $scripts = boxOfficeComposer('scripts');
 
-    expect($scripts)->not->toHaveKey('client:generate')
+    expect((array) $scripts['client:generate'])->toContain('@php bin/client-stamp.php')
         ->and((array) $scripts['openapi:generate'])->toBe(['@php vendor/bin/testbench workbench:openapi openapi.json'])
         ->and((array) $scripts['test'])->toBe(['@analyse', '@lint:check', '@test:types', '@test:unit']);
 });
