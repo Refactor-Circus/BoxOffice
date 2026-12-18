@@ -5,9 +5,9 @@ depends on: none
 files: composer.json, bin/composer-local.php, .gitignore, config/box-office.php, src/BoxOfficeServiceProvider.php, src/BoxOffice.php, src/Mcp/BoxOfficeServer.php, src/Support/Audit/BoxOfficeAudit.php, tests/Feature/HistoryTest.php, tests/Feature/ComposerTest.php, README.md
 criteria: 1, 2, 3, 4
 
-- [ ] 1.1 Write tests: history route only under strict true (and in a re-mount), guest 401, history tool once and only under strict true while auditing, every model redacts through redactFor, Keen ^4.0 required
-- [ ] 1.2 Link Keen 4 and Keystone in `$pending` (override file, Keen alias); require keen ^4.0; add the `keen` config section; historyRoutes/historyTools/redactFor
-- [ ] 1.3 Run composer test:unit; all green
+- [x] 1.1 Write tests: history route only under strict true (and in a re-mount), guest 401, history tool once and only under strict true while auditing, every model redacts through redactFor, Keen ^4.0 required
+- [x] 1.2 Link Keen 4 and Keystone in `$pending` (override file, Keen alias); require keen ^4.0; add the `keen` config section; historyRoutes/historyTools/redactFor
+- [x] 1.3 Run composer test:unit; all green
 
 ## Group 2: Operator read API, OpenAPI gaps, transactions
 depends on: 1
