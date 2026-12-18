@@ -114,6 +114,8 @@ it('has the sections the spec asks the README for', function (string $heading): 
     'Schedule',
     'Encryption and key rotation',
     'HTTP API',
+    'TypeScript client',
+    'Atrium module',
     'MCP',
     'Approvals',
     'Permissions',

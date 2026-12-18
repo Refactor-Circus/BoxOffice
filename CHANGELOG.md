@@ -2,6 +2,20 @@
 
 ## [Unreleased](https://github.com/refactor-circus/box-office/compare/v0.1.0...main)
 
+### Changed
+
+- Requires Keen 4. Keen's history route (`GET /box-office/history`) and `list-box-office-history-tool` are now BoxOffice's own opt-in, under `box-office.keen.history.routes` and `box-office.keen.history.mcp` (strict booleans, both on); a guest never reads the history. Redaction is per model (`redactFor()`).
+
+### Added
+
+- Operator reads `GET follow-ups` and `GET recoveries` (`FollowUpResource`, `RecoveryResource`), behind the new `box-office.operations.view` ability.
+- `@refactor-circus/box-office-client`, a typed TypeScript client generated from `openapi.json` (`composer client:generate`), stamped with the document's hash.
+- The Atrium module (`extra.atrium`, built into `dist/atrium/`): payments with captures, refunds, disputes, timeline, follow-ups and recovery runs; capture, void and refund through Guardian's approval flow; payment methods per payer; the webhook inbox with replay; follow-ups and recovery runs; three dashboard widgets.
+
+### Fixed
+
+- `openapi.json` types JSON object bodies (`gateway_payload`, 3-D Secure `payload`, `payable`) as objects, and lists the approval problem's `approval` fields.
+
 
 ## [v0.1.0](https://github.com/refactor-circus/box-office/releases/tag/v0.1.0) - Unreleased
 

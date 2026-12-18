@@ -11,7 +11,7 @@ Gateway-agnostic payments for the Refactor Circus suite. BoxOffice takes payment
 - **Webhooks you can trust**: verified, stored, de-duplicated and processed on the queue, with replay.
 - **Follow-ups and recovery**: side effects delivered under a lease, and evidence-based operator recovery that never guesses.
 
-It is served as a JSON API (described by [`openapi.json`](openapi.json)), as MCP tools whose writes are approval-gated by [Guardian](https://github.com/Refactor-Circus/Guardian), and with its history in [Keen](https://github.com/Refactor-Circus/Keen). It has no screens of its own.
+It is served as a JSON API (described by [`openapi.json`](openapi.json)), as MCP tools whose writes are approval-gated by [Guardian](https://github.com/Refactor-Circus/Guardian), and with its history in [Keen](https://github.com/Refactor-Circus/Keen). It has an [Atrium](#atrium-module) admin module and a generated [TypeScript client](#typescript-client).
 
 ## Installation
 
@@ -404,6 +404,33 @@ Status codes: `201` created (a payment in any status but failed), `202` accepted
 
 **OpenAPI.** [`openapi.json`](openapi.json) (OpenAPI 3.1) describes every route above under its route name as `operationId`, the `Idempotency-Key` header, every problem type and the approval answers. Never edit it by hand: after changing a route, request or resource, run `composer openapi:generate` (it exports with `php vendor/bin/testbench workbench:openapi openapi.json` against an in-memory database, so the output is the same everywhere) and commit it. `tests/Feature/OpenApiTest.php` fails while it differs from a fresh export or misses a route. A TypeScript client is on the [roadmap](docs/agent/product/roadmap.md).
 
+## TypeScript client
+
+`client/` is `@refactor-circus/box-office-client`, a typed [openapi-fetch](https://openapi-ts.dev/openapi-fetch/) client generated from `openapi.json`:
+
+```ts
+import { createBoxOfficeClient } from '@refactor-circus/box-office-client';
+
+const boxOffice = createBoxOfficeClient({ baseUrl: 'https://app.test/box-office', credentials: 'include' });
+
+const { data } = await boxOffice.GET('/payments', { params: { query: { status: 'requires_capture' } } });
+await boxOffice.POST('/payments/{payment}/captures', {
+    params: { path: { payment: 'pay_01j…' }, header: { 'Idempotency-Key': crypto.randomUUID() } },
+    body: {},
+});
+```
+
+It exports `createBoxOfficeClient`, `BoxOfficeClient`, `BoxOfficeClientOptions`, `BoxOfficeSchemas` and the generated `paths`, `components` and `operations` types. A gated write may answer `403 approval_required`: send the same body and `Idempotency-Key` again with `approval_id` and `approval_code` (see [Approvals](#approvals)). Contributors regenerate the document and the client with `composer client:generate` (Node required); `client/openapi.sha256` stamps the document the client came from, and `composer test` fails, without Node, when either is stale.
+
+## Atrium module
+
+BoxOffice ships its [Atrium](https://github.com/Refactor-Circus/Atrium) admin front end as a JavaScript module, built into `dist/atrium/` (committed, so hosts never run Node) and declared in `composer.json` `extra.atrium` (key `box-office`, `dist/atrium/atrium.js`, `dist/atrium/atrium.css`, `dist/atrium/integration.json`). Atrium finds it on its own; the `box-office.atrium` feature switches it.
+
+- **Screens** (nav group *Payments*): Payments (`/box-office/payments`, filtered by status and payable type); a payment (`/box-office/payments/{id}`: amounts, method, lines, captures, refunds, disputes, the event timeline, its follow-ups and recovery runs, and Capture, Void and Refund); Payment methods (`/box-office/methods`: yours, or another payer's with `box-office.methods.manage-any`, and Remove); Webhook inbox (`/box-office/gateway-events`, with Replay); Follow-ups (`/box-office/follow-ups`) and Recovery runs (`/box-office/recoveries`), with `box-office.operations.view`.
+- **Widgets:** *Awaiting capture*, *Webhook failures* and *Follow-ups needing attention*.
+- **Approvals:** Capture, Void, Refund and Remove send an `Idempotency-Key`; when Guardian asks for an approval, a dialog shows what is being approved and where the code went, and sends the code with the same request.
+- Built to WCAG 2.2 AA. Contributors rebuild it in `atrium/` with `pnpm install`, `pnpm test` and `pnpm build`; `composer test` fails when `dist/atrium` is older than its sources.
+
 ## MCP
 
 `BoxOfficeServer` offers the same operations as tools, over HTTP at `box-office.mcp.web.route` (`mcp/box-office`, behind `mcp.web.middleware`) and, while `APP_ENV` is `local`, over stdio as `php artisan mcp:start box-office`:
@@ -644,7 +671,7 @@ Scenarios whose capability the driver lacks are skipped. The Fake and Adyen driv
 
 - Settlement reconciliation and payouts (captures and refunds already keep `settled_at`).
 - Dispute evidence submission; drivers beyond Adyen and Fake; subscription scheduling; payment links; marketplace splits.
-- The Atrium module and the TypeScript client of `openapi.json` (v0.2).
+- In the Atrium module: taking a payment or saving a method (card entry belongs to the gateway's drop-in on your checkout), running a recovery (CLI only) and a standalone disputes screen.
 
 See the [roadmap](docs/agent/product/roadmap.md).
 
