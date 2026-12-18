@@ -427,3 +427,13 @@ One section per task group: what was built, decisions taken (delegated; "decided
 ### Gate
 
 `composer test`: PHPStan level 7 0 errors; `pint --test` passed; type coverage 100.0 %; `pest --parallel` 843 passed (3240 assertions), stable over 4 consecutive parallel runs. `vendor/bin/ringside check`: passed.
+
+## Verification (verify-spec)
+
+- First pass: 66 of 74 criteria proven, 8 partial (AC 11, 16, 40, 42, 47, 49, 60, 70). Commit ec3527e added the missing tests. The AC 70 test exposed a real bug: `CapturePaymentAction` and `CancelPaymentAction` dispatched their completed events with `statusBefore` null. Both now pass the prior status to `PaymentSnapshot::of()`.
+- Final gate: `composer test` green (PHPStan level 7 0 errors, Pint pass, type coverage 100.0%, Pest 867 passed / 3361 assertions); `vendor/bin/ringside check` passed. verification.md: PASS.
+
+## As built
+
+- `composer.json` requires `refactor-circus/guardian ^3.2`, which needs Guardian's action-approvals API (`Approvals::define()/run()`, `ApprovalDefinition`, `RequiresApproval`). That API exists only on Guardian job branch `ring-master/2026-12-18-1224-action-approvals`, so it is not merged or released. Locally, `bin/composer-local.php` links that worktree as 3.2.0. Once Guardian releases it, bump the pin to the release and drop the `$pending` entry.
+- Guardian's `ConsumeApprovalAction` runs the approved work inside a DB transaction, so approved gateway calls run in a transaction. This is an upstream follow-up; Guardian was not changed.

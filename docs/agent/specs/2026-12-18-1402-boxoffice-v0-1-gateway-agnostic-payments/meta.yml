@@ -1,6 +1,6 @@
 id: 2026-12-18-1402-boxoffice-v0-1-gateway-agnostic-payments
 title: 'BoxOffice v0.1 gateway-agnostic payments'
-status: in-progress
+status: done
 approval: decided during build, pending owner review (spec review delegated by the caller)
 created: '2026-12-18 14:02'
 source:
