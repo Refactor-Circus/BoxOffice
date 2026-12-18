@@ -33,7 +33,6 @@ use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentResultRecordingAction
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentSucceededActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\ClaimModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
-use RefactorCircus\BoxOffice\Support\Money;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\BoxOffice\Support\Transactions;
 use RefactorCircus\Keystone\Actions\Action;
@@ -326,34 +325,6 @@ final class RecordPaymentResultAction extends Action
 
     private function receipt(PaymentModel $payment): ReceiptData
     {
-        $payable = $this->payables->get($payment->payable_type);
-        $lines = [];
-
-        foreach ($payment->lines()->orderBy('id')->get() as $line) {
-            $lines[] = [
-                'key' => $line->payable_key,
-                'description' => $line->description,
-                'quantity' => $line->quantity,
-                'amount' => $line->money()->toArray(),
-                ...$payable->present($line),
-            ];
-        }
-
-        $summary = $payment->method_summary ?? [];
-        $string = static fn (string $key): ?string => is_string($summary[$key] ?? null) ? $summary[$key] : null;
-
-        return new ReceiptData(
-            paymentId: $payment->public_id,
-            merchantReference: $payment->merchant_reference,
-            payableType: $payment->payable_type,
-            amount: $payment->money(),
-            amountCaptured: Money::of($payment->amount_captured_minor, $payment->currency()),
-            lines: $lines,
-            methodType: $payment->method_type,
-            methodBrand: $string('brand'),
-            methodLastFour: $string('last_four'),
-            reference: $payment->reference,
-            paidAt: $payment->succeeded_at?->toDateTimeImmutable(),
-        );
+        return ReceiptData::for($payment, $this->payables->get($payment->payable_type));
     }
 }

@@ -52,8 +52,8 @@ depends on: 4
 files: src/Domains/Payment/Actions/{CapturePayment,RecordCaptureResult,CancelPayment,CreateRefund,RecordRefundResult,RecordDispute,ListRefunds,ListDisputes}Action.php, their Data/Events, src/Domains/Payment/Contracts/CancelAuthorizer.php, src/Domains/Payment/Services/DefaultCancelAuthorizer.php, src/Domains/Payment/Http/** (capture, cancel, refund, dispute requests and controller methods), src/Domains/Payment/routes.php (adds routes), tests/Feature/Operations/**
 criteria: 28, 29, 30, 31, 32
 
-- [ ] 6.1 Write tests: full/partial/multiple captures, over-capture, final, external captures; void states and CancelAuthorizer; refunds partial/multiple/over-refund/unknown/external; disputes open/update/close and amounts; operation_not_supported
-- [ ] 6.2 Implement the actions, events, Data, HTTP
+- [x] 6.1 Write tests: full/partial/multiple captures, over-capture, final, external captures; void states and CancelAuthorizer; refunds partial/multiple/over-refund/unknown/external; disputes open/update/close and amounts; operation_not_supported
+- [x] 6.2 Implement the actions, events, Data, HTTP
 - [ ] 6.3 Run composer test:unit; all green
 
 ## Group 7: Webhooks

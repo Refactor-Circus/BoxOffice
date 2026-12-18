@@ -9,17 +9,20 @@ use Illuminate\Http\Request;
 use Illuminate\JsonSchema\Types\Type;
 use RefactorCircus\BoxOffice\Domains\Method\Models\MethodModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\PaymentStatus;
+use RefactorCircus\BoxOffice\Domains\Payment\Models\CaptureModel;
+use RefactorCircus\BoxOffice\Domains\Payment\Models\DisputeModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentLineModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
+use RefactorCircus\BoxOffice\Domains\Payment\Models\RefundModel;
 use RefactorCircus\Keystone\Http\Resources\JsonResource;
 
 /**
  * A payment as the API shows it: its public id, status, amounts as
  * `{value, currency}`, what it pays for (its lines, when loaded), the
  * method used (a stored method's public id, type, brand, last four and
- * expiry; never a token), the next action while one is needed, and why it
- * failed. Internal ids, the request key, tokens and the encrypted context
- * never appear.
+ * expiry; never a token), the next action while one is needed, why it
+ * failed, and its captures, refunds and disputes when loaded. Internal
+ * ids, the request key, tokens and the encrypted context never appear.
  *
  * @mixin PaymentModel
  */
@@ -53,6 +56,9 @@ final class PaymentResource extends JsonResource
             'next_action' => $schema->object()->nullable()->description('While requires_action: type and the client SDK payload.')->required(),
             'failure' => $schema->object()->nullable()->description('When failed: code and a message safe to show the shopper.')->required(),
             'lines' => $schema->array()->items($schema->object(PaymentLineResource::schema($schema)))->description('When loaded.'),
+            'captures' => $schema->array()->items($schema->object(CaptureResource::schema($schema)))->description('When loaded.'),
+            'refunds' => $schema->array()->items($schema->object(RefundResource::schema($schema)))->description('When loaded.'),
+            'disputes' => $schema->array()->items($schema->object(DisputeResource::schema($schema)))->description('When loaded.'),
             'succeeded_at' => $schema->string()->nullable()->required(),
             'canceled_at' => $schema->string()->nullable()->required(),
             'failed_at' => $schema->string()->nullable()->required(),
@@ -95,6 +101,9 @@ final class PaymentResource extends JsonResource
 
                 return $resource->toArray($request);
             })->all()),
+            'captures' => $this->whenLoaded('captures', fn (): array => $payment->captures->map(fn (CaptureModel $capture): array => (new CaptureResource($capture->setRelation('payment', $payment)))->toArray($request))->all()),
+            'refunds' => $this->whenLoaded('refunds', fn (): array => $payment->refunds->map(fn (RefundModel $refund): array => (new RefundResource($refund->setRelation('payment', $payment)))->toArray($request))->all()),
+            'disputes' => $this->whenLoaded('disputes', fn (): array => $payment->disputes->map(fn (DisputeModel $dispute): array => (new DisputeResource($dispute->setRelation('payment', $payment)))->toArray($request))->all()),
             'succeeded_at' => $payment->succeeded_at?->toIso8601String(),
             'canceled_at' => $payment->canceled_at?->toIso8601String(),
             'failed_at' => $payment->failed_at?->toIso8601String(),

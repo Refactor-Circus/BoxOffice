@@ -96,9 +96,11 @@ arch('action input validates itself')
  * actions-events standard): each is named here.
  */
 const BOX_OFFICE_READ_ACTIONS = [
+    'ListDisputesAction',
     'ListPayablesAction',
     'ListPaymentEventsAction',
     'ListPaymentsAction',
+    'ListRefundsAction',
     'ShowPaymentAction',
 ];
 
