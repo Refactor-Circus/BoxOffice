@@ -1,0 +1,9 @@
+id: 2026-12-18-1803-atrium-module-typescript-client-keen-4
+title: 'Atrium module, TypeScript client, Keen 4'
+status: approved
+created: '2026-12-18 18:03'
+approval: 'decided during build, pending owner review'
+standards:
+  refactor-circus/standards:
+    version: dev-main
+    reference: d295e8d37ff0
