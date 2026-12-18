@@ -50,3 +50,13 @@ The owner was not available; each choice follows the suite's existing packages (
 | architecture/configuration | The `keen` config section with a banner, strict booleans. |
 | testing/test-layers | Feature tests through routes and MCP; packaging checks for the document, client and module. |
 | testing/arch-tests | Keen confinement, no Atrium class in `src/`. |
+
+## Further decisions taken during the build (pending owner review)
+
+| # | Decision |
+|---|---|
+| B-12 | `FollowUpPolicy::viewAny()` / `RecoveryPolicy::viewAny()` take an optional payment: with one they defer to the payment's `view` (unchanged callers); without, the cross-payment list needs `view_operations`. `FollowUpResource` leaves out `attempt_id`; `RecoveryResource.outcome` is the stored string. An unknown `payment` filter answers an empty page. |
+| B-13 | JSON-object request fields are typed `type: object, additionalProperties: true`; the 3-D Secure payload's `required` shows as `minProperties: 1`. `ApprovalProblem.approval` lists Guardian's `ApprovalPayload::of()` fields. |
+| B-14 | Module: the approval dialog is a `UModal`; `needs_attention` is sent as `1`; webhook-failure widget items link to the inbox filtered by status, category and gateway (events have no page); capture/refund amounts are typed in major units and converted by the currency's exponent; no `final` capture option or refund metadata; Void shows for `requires_payment_method`, `requires_action` and an uncaptured `requires_capture` (not `processing`, which is gateway-dependent); Replay only for `failed`, `unmatched`, `mismatch`, without `force`; the timeline reads one page of 100; void and remove confirm through `window.confirm` (Callsheet's); a `canceled` payment reads "Voided". |
+
+Standards retrospective: no changes (no departures reported; the two list actions follow `ListGatewayEventsAction`).

@@ -32,15 +32,15 @@ depends on: 3
 files: atrium/**, dist/atrium/**, composer.json, tests/Feature/AtriumModuleTest.php, tests/Feature/ComposerTest.php
 criteria: 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27
 
-- [ ] 4.1 Write Vitest tests per screen, widget, approval flow, accessibility, manifest; write AtriumModuleTest
-- [ ] 4.2 Implement the module; `pnpm typecheck`, `pnpm test`, `pnpm build` into `dist/atrium`; add `extra.atrium`
-- [ ] 4.3 Run composer test:unit; all green
+- [x] 4.1 Write Vitest tests per screen, widget, approval flow, accessibility, manifest; write AtriumModuleTest
+- [x] 4.2 Implement the module; `pnpm typecheck`, `pnpm test`, `pnpm build` into `dist/atrium`; add `extra.atrium`
+- [x] 4.3 Run composer test:unit; all green
 
 ## Group 5: CI and docs
 depends on: 4
 files: .github/workflows/tests.yml, README.md, CHANGELOG.md, tests/Feature/DocsTest.php, tests/Feature/CiTest.php
 criteria: 29, 30, 31
 
-- [ ] 5.1 Write tests: CI jobs and their steps; README sections
-- [ ] 5.2 Add the `client` and `ui` jobs, README sections, CHANGELOG entry
-- [ ] 5.3 Run composer test; ringside check; all green
+- [x] 5.1 Write tests: CI jobs and their steps; README sections
+- [x] 5.2 Add the `client` and `ui` jobs, README sections, CHANGELOG entry
+- [x] 5.3 Run composer test; ringside check; all green
