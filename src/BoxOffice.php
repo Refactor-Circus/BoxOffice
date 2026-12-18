@@ -18,6 +18,7 @@ use RefactorCircus\BoxOffice\Domains\Payment\Data\CreatePaymentData;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\Initiator;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Support\StoredMethods;
+use RefactorCircus\BoxOffice\Support\Audit\BoxOfficeAudit;
 
 /**
  * The public entry point, behind the `BoxOffice` facade: the gateway
@@ -80,7 +81,8 @@ final class BoxOffice
     /**
      * Mount the JSON API again under another prefix, middleware and name
      * prefix (D-16), beside the group `box-office.routes` registers: every
-     * domain's `routes.php`. Keep the name prefix under `box-office.` (such
+     * domain's `routes.php`, and Keen's history route while
+     * `box-office.keen.history.routes` is true. Keep the name prefix under `box-office.` (such
      * as `box-office.billing.`) so errors still answer as problem documents,
      * and keep `api` (or `SubstituteBindings`) in the middleware so
      * `{payment}` binds.
@@ -93,6 +95,8 @@ final class BoxOffice
             foreach (self::routeFiles() as $file) {
                 require $file;
             }
+
+            BoxOfficeAudit::historyRoutes(BoxOfficeServiceProvider::KEY);
         });
     }
 

@@ -7,7 +7,9 @@ namespace RefactorCircus\BoxOffice\Mcp;
 use Laravel\Mcp\Server\Attributes\Instructions;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
+use Laravel\Mcp\Server\ServerContext;
 use Laravel\Mcp\Server\Tool;
+use RefactorCircus\BoxOffice\BoxOfficeServiceProvider;
 use RefactorCircus\BoxOffice\Domains\Method\Mcp\Tools\DeletePaymentMethodTool;
 use RefactorCircus\BoxOffice\Domains\Method\Mcp\Tools\ListPaymentMethodsTool;
 use RefactorCircus\BoxOffice\Domains\Payable\Mcp\Tools\ListPayablesTool;
@@ -21,6 +23,7 @@ use RefactorCircus\BoxOffice\Domains\Payment\Mcp\Tools\ListRefundsTool;
 use RefactorCircus\BoxOffice\Domains\Payment\Mcp\Tools\ShowPaymentHistoryTool;
 use RefactorCircus\BoxOffice\Domains\Payment\Mcp\Tools\ShowPaymentTool;
 use RefactorCircus\BoxOffice\Domains\Webhook\Mcp\Tools\ListGatewayEventsTool;
+use RefactorCircus\BoxOffice\Support\Audit\BoxOfficeAudit;
 use RefactorCircus\Keystone\Mcp\Server;
 
 #[Name('BoxOffice')]
@@ -66,7 +69,19 @@ final class BoxOfficeServer extends Server
     ];
 
     /**
-     * @var array<int, class-string<Tool>>
+     * @var array<int, Tool|class-string<Tool>>
      */
     protected array $tools = self::TOOLS;
+
+    /**
+     * The declared tools plus Keen's history tool, decided again for every
+     * context (assigned from `TOOLS`, so it is added once however often the
+     * context is built).
+     */
+    public function createContext(): ServerContext
+    {
+        $this->tools = [...self::TOOLS, ...BoxOfficeAudit::historyTools(BoxOfficeServiceProvider::KEY)];
+
+        return parent::createContext();
+    }
 }

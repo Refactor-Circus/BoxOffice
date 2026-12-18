@@ -38,12 +38,12 @@ function boxOfficeSuitePackages(string $section): array
     return $suite;
 }
 
-it('requires exactly Guardian 3.2, Keen 3 and Keystone 3 among the suite packages (AC 3)', function (): void {
+it('requires exactly Guardian 3.2, Keen 4 and Keystone 3 among the suite packages (AC 3)', function (): void {
     $suite = boxOfficeSuitePackages('require');
 
     expect(array_keys($suite))->toBe(['refactor-circus/guardian', 'refactor-circus/keen', 'refactor-circus/keystone'])
         ->and($suite['refactor-circus/guardian'])->toBe('^3.2')
-        ->and($suite['refactor-circus/keen'])->toBe('^3.0')
+        ->and($suite['refactor-circus/keen'])->toBe('^4.0')
         ->and((string) $suite['refactor-circus/keystone'])->toMatch('/^\^3\.0(\.\d+)?$/');
 });
 

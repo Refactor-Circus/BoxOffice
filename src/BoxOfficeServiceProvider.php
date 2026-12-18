@@ -56,12 +56,17 @@ class BoxOfficeServiceProvider extends PackageServiceProvider
     ];
 
     /**
+     * The package's key: its config file, route and ability prefix.
+     */
+    public const string KEY = 'box-office';
+
+    /**
      * BoxOffice authorizes calls through the Gate unless an application
      * turns `box-office.authorization.enabled` off.
      */
     protected function definition(): Package
     {
-        return Package::make('box-office', __NAMESPACE__)
+        return Package::make(self::KEY, __NAMESPACE__)
             ->label('BoxOffice')
             ->server(BoxOfficeServer::class)
             ->authorization();
@@ -99,6 +104,13 @@ class BoxOfficeServiceProvider extends PackageServiceProvider
         // decides how its records are named, what never reaches the log, and
         // who reads it.
         BoxOfficeAudit::register($this->app, $this->package());
+
+        // Keen's history route, inside BoxOffice's own route group, while
+        // `box-office.keen.history.routes` is true (Keen 4 serves no
+        // package's history on its own).
+        $this->loadApiRoutesFrom(static function (): void {
+            BoxOfficeAudit::historyRoutes(self::KEY);
+        });
 
         // Guardian's action approvals for the gated operations (D-14),
         // registered once every provider booted.

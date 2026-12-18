@@ -660,11 +660,10 @@ return [
     |--------------------------------------------------------------------------
     |
     | refactor-circus/keen, the suite's audit log, records what BoxOffice's
-    | actions change and serves the history at `GET /box-office/history`
-    | (behind the JSON API's middleware) and as an MCP tool. Tokens,
-    | payloads, addresses and every encrypted column are left out of the
-    | diffs. The whole history needs box-office.audit.view; one record's
-    | history needs `view` on it.
+    | actions change. Tokens, payloads, addresses and every encrypted column
+    | are left out of the diffs. The whole history needs
+    | box-office.audit.view; one record's history needs `view` on it; a
+    | guest never reads it.
     |
     | enabled: On by default (BOX_OFFICE_AUDIT_ENABLED). Off, Keen records
     |          nothing of BoxOffice's and the history route answers 404.
@@ -673,6 +672,32 @@ return [
 
     'audit' => [
         'enabled' => filter_var(env('BOX_OFFICE_AUDIT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Keen history
+    |--------------------------------------------------------------------------
+    |
+    | Where Keen 4 serves BoxOffice's audit history. Read strictly: only the
+    | boolean true serves. Keen's own `keen.history.enabled` switches every
+    | package's history off at once. Re-run `php artisan route:cache` after
+    | changing them.
+    |
+    | history.routes: `GET /box-office/history` (`box-office.history.index`),
+    |                 inside the JSON API's group and middleware. On by
+    |                 default (BOX_OFFICE_KEEN_HISTORY_ROUTES).
+    | history.mcp:    `list-box-office-history-tool` on BoxOffice's MCP
+    |                 server, while BoxOffice audits. On by default
+    |                 (BOX_OFFICE_KEEN_HISTORY_MCP).
+    |
+    */
+
+    'keen' => [
+        'history' => [
+            'routes' => filter_var(env('BOX_OFFICE_KEEN_HISTORY_ROUTES', true), FILTER_VALIDATE_BOOLEAN),
+            'mcp' => filter_var(env('BOX_OFFICE_KEEN_HISTORY_MCP', true), FILTER_VALIDATE_BOOLEAN),
+        ],
     ],
 
     /*

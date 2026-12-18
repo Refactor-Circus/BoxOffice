@@ -2,10 +2,16 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Route;
+use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Transport\FakeTransporter;
 use RefactorCircus\BoxOffice\Domains\Payment\Mcp\Tools\ShowPaymentHistoryTool;
+use RefactorCircus\BoxOffice\Facades\BoxOffice;
+use RefactorCircus\BoxOffice\Mcp\BoxOfficeServer;
 use RefactorCircus\BoxOffice\Support\Audit\BoxOfficeAudit;
 use RefactorCircus\BoxOffice\Tests\Feature\Operations\Operations;
 use RefactorCircus\BoxOffice\Tests\Fixtures\Payables\Payments;
+use RefactorCircus\Keen\Audit\AuditHooks;
 use RefactorCircus\Keen\Domains\Audit\Models\AuditEntryModel;
 use RefactorCircus\Keystone\Testing\FakePermissions;
 
@@ -52,4 +58,61 @@ it('shows a payment\'s history to whoever may see the payment, and the whole of 
 
     $this->actingAs($stranger)->getJson(route('box-office.history.index'))->assertForbidden();
     $this->actingAs($auditor)->getJson(route('box-office.history.index'))->assertOk();
+});
+
+it('serves Keen\'s history route inside BoxOffice\'s own group only while box-office.keen.history.routes is strictly true', function (mixed $flag, bool $served): void {
+    expect(Route::has('box-office.history.index'))->toBeTrue()
+        ->and(route('box-office.history.index', absolute: false))->toBe('/box-office/history');
+
+    config()->set('box-office.keen.history.routes', $flag);
+    BoxOffice::routes('billing', ['api', 'auth:api'], 'box-office.billing.');
+    app('router')->getRoutes()->refreshNameLookups();
+
+    expect(Route::has('box-office.billing.history.index'))->toBe($served)
+        ->and(Route::has('box-office.billing.payments.index'))->toBeTrue();
+})->with([
+    'true' => [true, true],
+    'false' => [false, false],
+    'the string "true"' => ['true', false],
+]);
+
+it('refuses the history to a guest', function (): void {
+    $this->getJson(route('box-office.history.index'))->assertUnauthorized();
+});
+
+it('offers list-box-office-history-tool only while box-office.keen.history.mcp is strictly true and BoxOffice audits, once however often the context is built', function (): void {
+    $server = new BoxOfficeServer(new FakeTransporter);
+    $names = fn (): array => array_values($server->createContext()->tools()->map(static fn (Tool $tool): string => $tool->name())->all());
+
+    expect($names())->toContain('list-box-office-history-tool')
+        ->and(array_count_values($names())['list-box-office-history-tool'])->toBe(1);
+
+    config()->set('box-office.keen.history.mcp', 'true');
+    expect($names())->not->toContain('list-box-office-history-tool');
+
+    config()->set('box-office.keen.history.mcp', true);
+    config()->set('box-office.audit.enabled', false);
+    expect($names())->not->toContain('list-box-office-history-tool')
+        ->toContain('show-payment-history-tool');
+});
+
+it('ships both history flags on, coerced to booleans', function (): void {
+    expect(config('box-office.keen.history.routes'))->toBeTrue()
+        ->and(config('box-office.keen.history.mcp'))->toBeTrue();
+});
+
+it('redacts the secret fields for every BoxOffice model, and lists every model', function (): void {
+    $models = array_map(
+        static fn (string $file): string => 'RefactorCircus\\BoxOffice\\Domains\\'.str_replace(['/', '.php'], ['\\', ''], str($file)->after('/src/Domains/')->toString()),
+        glob(dirname(__DIR__, 2).'/src/Domains/*/Models/*.php') ?: [],
+    );
+
+    expect(BoxOfficeAudit::MODELS)->toEqualCanonicalizing($models);
+
+    $redacted = new ReflectionProperty(AuditHooks::class, 'redactedFor');
+    $byModel = $redacted->getValue(app(AuditHooks::class));
+
+    foreach (BoxOfficeAudit::MODELS as $class) {
+        expect($byModel[$class] ?? [])->toEqualCanonicalizing(BoxOfficeAudit::REDACTED);
+    }
 });

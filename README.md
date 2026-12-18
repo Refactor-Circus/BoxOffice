@@ -76,6 +76,7 @@ Every section of `config/box-office.php` carries a banner explaining it. The sec
 | `box-office.tables` | The table of each record (`box_office_*`). |
 | `box-office.database` | `connection` BoxOffice's tables live on (null: your default). |
 | `box-office.audit` | `enabled` (on): Keen records BoxOffice's actions. |
+| `box-office.keen` | `history.routes` (on): Keen's `GET history` route in BoxOffice's route group; `history.mcp` (on): `list-box-office-history-tool` on BoxOffice's MCP server. Read strictly (only `true` serves). |
 | `box-office.cortex` | `enabled` (on), `server`, `tools`, `tags`: what Cortex offers its agents. |
 
 The switches, and the environment variable each reads:
@@ -407,7 +408,7 @@ Status codes: `201` created (a payment in any status but failed), `202` accepted
 
 - Reads (annotated read-only): `list-payments-tool`, `show-payment-tool`, `list-payment-methods-tool`, `list-payables-tool`, `list-refunds-tool`, `list-disputes-tool`, `list-gateway-events-tool`, `show-payment-history-tool` (one payment's Keen history).
 - Writes: `create-payment-tool` (a **saved method only**: agents never handle card entry), `capture-payment-tool`, `cancel-payment-tool`, `create-refund-tool`, `delete-payment-method-tool`. Each takes `idempotency_key` and, while approvals are on, the approval answer fields (`approval_id`, `approval_code`, `approval_assertion`, `approval_method`, `resend`). They are registered only while `box-office.mcp.writes.enabled` is on and the default gateway supports the capability (captures, voids, refunds).
-- `list-box-office-history-tool`: BoxOffice's whole audit history, added by Keen while `box-office.audit.enabled` is on.
+- `list-box-office-history-tool`: BoxOffice's whole audit history, from Keen, while `box-office.keen.history.mcp` and `box-office.audit.enabled` are on.
 
 Tools check the same policies and abilities as the API, call the same actions, and answer structured content shaped like the API's responses; errors are the API's problem documents. Amounts are `{value, currency}` in minor units.
 
@@ -450,7 +451,7 @@ Rename an ability by pointing its key in `box-office.abilities` at another name;
 
 ## Audit history
 
-[Keen](https://github.com/Refactor-Circus/Keen), the suite's audit log, is installed with BoxOffice and records every BoxOffice action with who made it and what changed, while `box-office.audit.enabled` is on. Tokens, token hashes, network transaction references, billing addresses, payloads, next actions, encrypted contexts, stored responses, fingerprints, request keys, IP addresses and user agents never reach it. Read it from `GET /box-office/history` (`box-office.history.index`, filter with `subject_type` and `subject_id`) or the `list-box-office-history-tool` and `show-payment-history-tool` MCP tools: the whole history needs `box-office.audit.view`, one record's needs `view` on it.
+[Keen](https://github.com/Refactor-Circus/Keen), the suite's audit log, is installed with BoxOffice and records every BoxOffice action with who made it and what changed, while `box-office.audit.enabled` is on. Tokens, token hashes, network transaction references, billing addresses, payloads, next actions, encrypted contexts, stored responses, fingerprints, request keys, IP addresses and user agents never reach it. Read it from `GET /box-office/history` (`box-office.history.index`, filter with `subject_type` and `subject_id`; while `box-office.keen.history.routes` is on) or the `list-box-office-history-tool` (while `box-office.keen.history.mcp` is on) and `show-payment-history-tool` MCP tools: the whole history needs `box-office.audit.view`, one record's needs `view` on it, and a guest never reads it. BoxOffice requires Keen 4, which serves a package's history only where the package opts in: BoxOffice does so with `Keen::historyRoutes()` in its route group and `Keen::historyTools()` in its server's `createContext()`, and redacts per model with `redactFor()`.
 
 ## Events
 
