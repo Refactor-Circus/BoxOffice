@@ -10,7 +10,9 @@ use RefactorCircus\BoxOffice\Domains\Payment\Actions\CancelPaymentAction;
 use RefactorCircus\BoxOffice\Domains\Payment\Contracts\CancelAuthorizer;
 use RefactorCircus\BoxOffice\Domains\Payment\Data\CancelPaymentData;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\PaymentStatus;
+use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Support\PaymentResponse;
+use RefactorCircus\BoxOffice\Support\Approvals\OperationApprovals;
 
 /**
  * `POST payments/{payment}/cancel`: void a payment before capture, with a
@@ -18,7 +20,9 @@ use RefactorCircus\BoxOffice\Domains\Payment\Support\PaymentResponse;
  * must both allow it. Answers `200` with the canceled payment, or `202`
  * with the payment as it is while the gateway has yet to confirm the
  * void; `422` when it can no longer be voided or the gateway cannot void
- * (`operation_not_supported`).
+ * (`operation_not_supported`). Staff voiding another payer's payment need
+ * an approval while Guardian approvals are on (`403 approval_required`,
+ * D-14).
  */
 final class CancelPaymentRequest extends PaymentRouteRequest
 {
@@ -41,7 +45,11 @@ final class CancelPaymentRequest extends PaymentRouteRequest
 
     public function persist(): JsonResponse
     {
-        $payment = app(CancelPaymentAction::class)->execute($this->payment(), CancelPaymentData::fromValidated($this->validated()));
+        $payment = $this->payment();
+        $data = CancelPaymentData::fromValidated($this->validated());
+
+        $payment = app(OperationApprovals::class)->cancel($this, $payment, $data,
+            static fn (): PaymentModel => app(CancelPaymentAction::class)->execute($payment, $data));
 
         return PaymentResponse::make($payment, $payment->status === PaymentStatus::Canceled ? 200 : 202);
     }

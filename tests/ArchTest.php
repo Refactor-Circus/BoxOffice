@@ -129,3 +129,13 @@ arch('exceptions descend from BoxOfficeException')
     ->classes()
     ->toExtend(BoxOfficeException::class)
     ->ignoring(BoxOfficeException::class);
+
+arch('Keen is reached only from the provider and Support\Audit')
+    ->expect('RefactorCircus\BoxOffice')
+    ->not->toUse('RefactorCircus\Keen')
+    ->ignoring(['RefactorCircus\BoxOffice\BoxOfficeServiceProvider', 'RefactorCircus\BoxOffice\Support\Audit']);
+
+arch('Guardian is reached only from Support\Approvals')
+    ->expect('RefactorCircus\BoxOffice')
+    ->not->toUse('RefactorCircus\Guardian')
+    ->ignoring('RefactorCircus\BoxOffice\Support\Approvals');

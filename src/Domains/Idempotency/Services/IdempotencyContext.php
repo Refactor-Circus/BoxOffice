@@ -78,6 +78,17 @@ final class IdempotencyContext
         $this->executing = true;
     }
 
+    /**
+     * The request passed its own checks but waits for an approval before
+     * its work runs: until `markExecuting()` is called again, a refusal
+     * (approval required, a wrong or expired code) releases the key, so the
+     * caller can answer the approval and retry with the same key.
+     */
+    public function awaitApproval(): void
+    {
+        $this->executing = false;
+    }
+
     public function isExecuting(): bool
     {
         return $this->executing;

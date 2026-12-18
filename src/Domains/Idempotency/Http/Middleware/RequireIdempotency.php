@@ -15,6 +15,7 @@ use RefactorCircus\BoxOffice\Domains\Idempotency\Support\ActorKey;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Support\Fingerprint;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Support\IdempotentResponse;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Support\RequestKey;
+use RefactorCircus\BoxOffice\Support\Approvals\ActionApprovals;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -112,13 +113,19 @@ final readonly class RequireIdempotency
     }
 
     /**
-     * The request body, JSON or form, without query string or files.
+     * The request body, JSON or form, without query string or files, and
+     * without the fields that answer an approval (`approval_id`,
+     * `approval_code`, ...): answering one is retrying the same request, so
+     * a retry that carries the answer, or a replay without it, keeps the
+     * same fingerprint.
      *
      * @return array<array-key, mixed>
      */
     private function body(Request $request): array
     {
-        return $request->isJson() ? $request->json()->all() : $request->request->all();
+        $body = $request->isJson() ? $request->json()->all() : $request->request->all();
+
+        return array_diff_key($body, array_flip(ActionApprovals::ANSWER_FIELDS));
     }
 
     private function capture(Response $response): IdempotentResponse

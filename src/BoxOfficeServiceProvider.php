@@ -13,6 +13,9 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use RefactorCircus\BoxOffice\Domains\DomainServiceProvider;
+use RefactorCircus\BoxOffice\Mcp\BoxOfficeServer;
+use RefactorCircus\BoxOffice\Support\Approvals\ActionApprovals;
+use RefactorCircus\BoxOffice\Support\Audit\BoxOfficeAudit;
 use RefactorCircus\BoxOffice\Support\Authorization\BoxOfficeAbilities;
 use RefactorCircus\BoxOffice\Support\Encryption\BlindIndex;
 use RefactorCircus\BoxOffice\Support\Encryption\KeyRing;
@@ -31,6 +34,7 @@ class BoxOfficeServiceProvider extends PackageServiceProvider
     {
         return Package::make('box-office', __NAMESPACE__)
             ->label('BoxOffice')
+            ->server(BoxOfficeServer::class)
             ->authorization();
     }
 
@@ -62,7 +66,19 @@ class BoxOfficeServiceProvider extends PackageServiceProvider
         // The abilities BoxOffice checks, for a role store to list and grant.
         BoxOfficeAbilities::define($this->app->make(Abilities::class));
 
+        // Keen records BoxOffice's actions and serves its history; BoxOffice
+        // decides how its records are named, what never reaches the log, and
+        // who reads it.
+        BoxOfficeAudit::register($this->app, $this->package());
+
+        // Guardian's action approvals for the gated operations (D-14),
+        // registered once every provider booted.
+        $this->app->booted(static function (Application $app): void {
+            $app->make(ActionApprovals::class)->register();
+        });
+
         $this->registerPolicies();
+        $this->registerMcpServer();
         $this->registerNotFoundResponses();
         $this->registerProblemResponses();
 

@@ -79,8 +79,8 @@ depends on: 5, 6
 files: src/Mcp/**, src/Domains/*/Mcp/**, src/Support/Approvals/**, src/Support/Audit/**, src/Domains/Payment/Http/Requests/{StorePayment,CancelPayment,StoreRefund,CapturePayment}Request.php, src/Domains/Method/Http/Requests/DestroyMethodRequest.php, src/BoxOfficeServiceProvider.php (history rule, approvals), tests/Feature/Mcp/**, tests/Feature/Approvals/**, tests/Feature/HistoryTest.php
 criteria: 60, 61, 62, 63, 66
 
-- [ ] 9.1 Write tests: read tools, write tools with idempotency_key, approval_required structured result and approve-then-run, HTTP 403 approval_required for gated cases, refund threshold, guardian disabled, writes disabled, capability hiding, parity with routes, audit exclusions and history authorization
-- [ ] 9.2 Implement server, tools, MCP requests, approval definitions and gate, audit wiring
+- [x] 9.1 Write tests: read tools, write tools with idempotency_key, approval_required structured result and approve-then-run, HTTP 403 approval_required for gated cases, refund threshold, guardian disabled, writes disabled, capability hiding, parity with routes, audit exclusions and history authorization
+- [x] 9.2 Implement server, tools, MCP requests, approval definitions and gate, audit wiring
 - [ ] 9.3 Run composer test:unit; all green
 
 ## Group 10: OpenAPI, docs and architecture rules

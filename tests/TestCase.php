@@ -92,6 +92,9 @@ abstract class TestCase extends Orchestra
         // The Fake gateway is the default in tests; Adyen is only ever
         // called through Http::fake().
         $app['config']->set('box-office.default_gateway', 'fake');
+        // Guardian is not booted here; tests/Approvals boots it and turns
+        // the approval gate back on.
+        $app['config']->set('box-office.guardian.enabled', false);
     }
 
     protected function defineDatabaseMigrations(): void
