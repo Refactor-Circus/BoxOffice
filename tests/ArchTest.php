@@ -91,8 +91,28 @@ arch('action input validates itself')
     ->expect(fn (): array => Arch::dataWithoutRules(Arch::domainClasses('RefactorCircus\BoxOffice', BOX_OFFICE_DOMAINS, 'Data')))
     ->toBeEmpty();
 
+/*
+ * Read actions change nothing, so they dispatch no events (the
+ * actions-events standard): each is named here.
+ */
+const BOX_OFFICE_READ_ACTIONS = [
+    'ListPayablesAction',
+    'ListPaymentEventsAction',
+    'ListPaymentsAction',
+    'ShowPaymentAction',
+];
+
 arch('every action dispatches a starting and a finished event')
-    ->expect(fn (): array => Arch::actionEventGaps(BOX_OFFICE_DOMAINS.'/*/Actions/*.php'))
+    ->expect(fn (): array => array_diff_key(Arch::actionEventGaps(BOX_OFFICE_DOMAINS.'/*/Actions/*.php'), array_flip(BOX_OFFICE_READ_ACTIONS)))
+    ->toBeEmpty();
+
+arch('read actions dispatch no events and write nothing')
+    ->expect(fn (): array => array_values(array_filter(BOX_OFFICE_READ_ACTIONS, static function (string $action): bool {
+        $files = glob(BOX_OFFICE_DOMAINS.'/*/Actions/'.$action.'.php') ?: [];
+        $source = $files === [] ? '::dispatch(' : (string) file_get_contents($files[0]);
+
+        return str_contains($source, '::dispatch(') || preg_match('/->(save|create|update|delete|insert\w*)\(/', $source) === 1;
+    })))
     ->toBeEmpty();
 
 arch('actions write inside a transaction')

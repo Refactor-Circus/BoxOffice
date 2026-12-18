@@ -34,9 +34,9 @@ depends on: 2, 3
 files: src/Domains/Payer/**, src/Domains/Payable/**, src/Domains/Payment/{Actions,Data,Events,Http,Resources,Contracts,Services,Support}/** (create, confirm, record result, sessions, resolve unknown, reads), src/Domains/Payment/routes.php, src/Domains/Method/Actions/{SaveMethod,RecordConsent}Action.php (+ their Data and events), src/Domains/FollowUp/Services/FollowUps.php, src/Domains/FollowUp/Contracts/FollowUp.php, src/Domains/FollowUp/Data/FollowUpOutcome.php, tests/Fixtures/**, tests/Feature/Payment/**
 criteria: 7, 13 (card path), 16, 17, 19, 20, 21, 22, 23, 24, 25, 26, 27, 47, 48, 49, 70
 
-- [ ] 4.1 Write tests: create (automatic/manual capture, 201/402, unknown, not_sent → gateway_unavailable), claims and claim race, stored-method scope/expiry/disabled checks, initiator and chargeOffSession, result recording transitions and out-of-order refusal, secured hooks and method save, follow-up rows, 3DS confirm round trip, return URL rules, sessions and expiry, unknown resolution by lookup, currency restriction and mismatch, JPY/KWD end to end, request_key replay after key expiry, mount twice, rate limits, problem documents, no secrets at rest/log/events
-- [ ] 4.2 Implement Payer and Payable domains, payment actions/events/Data, ReceiptData, HTTP (requests, controller, resources, routes), SaveMethod/RecordConsent, FollowUps scheduler
-- [ ] 4.3 Run composer test:unit; all green
+- [x] 4.1 Write tests: create (automatic/manual capture, 201/402, unknown, not_sent → gateway_unavailable), claims and claim race, stored-method scope/expiry/disabled checks, initiator and chargeOffSession, result recording transitions and out-of-order refusal, secured hooks and method save, follow-up rows, 3DS confirm round trip, return URL rules, sessions and expiry, unknown resolution by lookup, currency restriction and mismatch, JPY/KWD end to end, request_key replay after key expiry, mount twice, rate limits, problem documents, no secrets at rest/log/events
+- [x] 4.2 Implement Payer and Payable domains, payment actions/events/Data, ReceiptData, HTTP (requests, controller, resources, routes), SaveMethod/RecordConsent, FollowUps scheduler
+- [x] 4.3 Run composer test:unit; all green
 
 ## Group 5: Payment methods
 depends on: 4

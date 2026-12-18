@@ -53,6 +53,7 @@ use RefactorCircus\Keystone\Models\Concerns\DispatchesModelEvents;
  * @property string $environment
  * @property int|null $method_id
  * @property string|null $method_type
+ * @property array<string, mixed>|null $method_summary
  * @property CaptureMethod $capture_method
  * @property SetupFutureUsage $setup_future_usage
  * @property Initiator $initiator
@@ -113,6 +114,7 @@ final class PaymentModel extends Model
         'environment',
         'method_id',
         'method_type',
+        'method_summary',
         'capture_method',
         'setup_future_usage',
         'initiator',
@@ -269,6 +271,7 @@ final class PaymentModel extends Model
         return [
             'customer_id' => 'integer',
             'method_id' => 'integer',
+            'method_summary' => 'array',
             'capture_method' => CaptureMethod::class,
             'setup_future_usage' => SetupFutureUsage::class,
             'initiator' => Initiator::class,

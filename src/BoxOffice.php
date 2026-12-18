@@ -4,11 +4,20 @@ declare(strict_types=1);
 
 namespace RefactorCircus\BoxOffice;
 
+use Illuminate\Support\Facades\Route;
 use LogicException;
 use RefactorCircus\BoxOffice\Domains\Gateway\Contracts\Gateway;
 use RefactorCircus\BoxOffice\Domains\Gateway\Drivers\Fake\FakeGateway;
 use RefactorCircus\BoxOffice\Domains\Gateway\Drivers\Fake\FakeWebhookBuilder;
 use RefactorCircus\BoxOffice\Domains\Gateway\Services\GatewayManager;
+use RefactorCircus\BoxOffice\Domains\Idempotency\Support\RequestKey;
+use RefactorCircus\BoxOffice\Domains\Payer\Data\Payer;
+use RefactorCircus\BoxOffice\Domains\Payment\Actions\CreatePaymentAction;
+use RefactorCircus\BoxOffice\Domains\Payment\Data\ChargeOffSessionData;
+use RefactorCircus\BoxOffice\Domains\Payment\Data\CreatePaymentData;
+use RefactorCircus\BoxOffice\Domains\Payment\Enums\Initiator;
+use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
+use RefactorCircus\BoxOffice\Domains\Payment\Support\StoredMethods;
 
 /**
  * The public entry point, behind the `BoxOffice` facade: the gateway
@@ -17,6 +26,16 @@ use RefactorCircus\BoxOffice\Domains\Gateway\Services\GatewayManager;
  */
 final class BoxOffice
 {
+    /**
+     * The route name `chargeOffSession()` scopes its idempotency keys by.
+     */
+    public const string CHARGE_OFF_SESSION = 'box-office.charge-off-session';
+
+    /**
+     * The actor merchant-initiated payments are made by.
+     */
+    public const string MERCHANT = 'merchant';
+
     public function __construct(private readonly GatewayManager $gateways) {}
 
     /**
@@ -56,5 +75,64 @@ final class BoxOffice
         }
 
         return $gateway->webhook();
+    }
+
+    /**
+     * Mount the JSON API again under another prefix, middleware and name
+     * prefix (D-16), beside the group `box-office.routes` registers: every
+     * domain's `routes.php`. Keep the name prefix under `box-office.` (such
+     * as `box-office.billing.`) so errors still answer as problem documents,
+     * and keep `api` (or `SubstituteBindings`) in the middleware so
+     * `{payment}` binds.
+     *
+     * @param  list<string>  $middleware
+     */
+    public function routes(string $prefix, array $middleware = ['api', 'auth:api'], string $name = 'box-office.'): void
+    {
+        Route::prefix($prefix)->middleware($middleware)->name($name)->group(function (): void {
+            foreach (self::routeFiles() as $file) {
+                require $file;
+            }
+        });
+    }
+
+    /**
+     * Every domain's API routes file.
+     *
+     * @return list<string>
+     */
+    public static function routeFiles(): array
+    {
+        $files = glob(__DIR__.'/Domains/*/routes.php');
+
+        return $files === false ? [] : $files;
+    }
+
+    /**
+     * Charge a stored method without the payer present (a merchant-initiated
+     * transaction), from host code such as a scheduler (AC 21). The method
+     * must have been saved under the agreement given (`subscription` or
+     * `unscheduled`); its network transaction reference is sent. A repeated
+     * call with the same `idempotency_key` returns the payment the first one
+     * made.
+     */
+    public function chargeOffSession(ChargeOffSessionData $data): PaymentModel
+    {
+        $method = StoredMethods::find($data->method);
+        $payer = new Payer($method->payer_type, $method->payer_id);
+
+        return app(CreatePaymentAction::class)->execute(
+            new CreatePaymentData(
+                payableType: $data->payableType,
+                payable: $data->payable,
+                paymentMethod: ['stored' => $data->method],
+                captureMethod: $data->captureMethod,
+                agreement: $data->agreement,
+            ),
+            $payer,
+            null,
+            Initiator::Merchant,
+            RequestKey::for(self::MERCHANT, self::CHARGE_OFF_SESSION, $data->idempotencyKey),
+        );
     }
 }

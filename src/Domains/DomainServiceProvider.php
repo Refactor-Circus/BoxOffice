@@ -5,8 +5,12 @@ declare(strict_types=1);
 namespace RefactorCircus\BoxOffice\Domains;
 
 use Illuminate\Support\ServiceProvider;
+use RefactorCircus\BoxOffice\Domains\FollowUp\FollowUpServiceProvider;
 use RefactorCircus\BoxOffice\Domains\Gateway\GatewayServiceProvider;
 use RefactorCircus\BoxOffice\Domains\Idempotency\IdempotencyServiceProvider;
+use RefactorCircus\BoxOffice\Domains\Payable\PayableServiceProvider;
+use RefactorCircus\BoxOffice\Domains\Payer\PayerServiceProvider;
+use RefactorCircus\BoxOffice\Domains\Payment\PaymentServiceProvider;
 
 /**
  * Registers each domain's own service provider, in a loop, so a domain's
@@ -27,6 +31,10 @@ class DomainServiceProvider extends ServiceProvider
     private array $providers = [
         GatewayServiceProvider::class,
         IdempotencyServiceProvider::class,
+        PayerServiceProvider::class,
+        PayableServiceProvider::class,
+        PaymentServiceProvider::class,
+        FollowUpServiceProvider::class,
     ];
 
     public function register(): void

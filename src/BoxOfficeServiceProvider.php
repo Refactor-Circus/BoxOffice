@@ -8,6 +8,7 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Foundation\Exceptions\Handler;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -87,8 +88,10 @@ class BoxOfficeServiceProvider extends PackageServiceProvider
     /**
      * A failed validation on BoxOffice's own routes (named `box-office.`)
      * answers as an RFC 9457 problem document, `validation_error`, with the
-     * messages under `errors` keyed by field. BoxOffice's own exceptions
-     * render their problem documents themselves (`BoxOfficeException`);
+     * messages under `errors` keyed by field, and a rate limit answers as
+     * `rate_limited` (429) keeping its `Retry-After` and `X-RateLimit-*`
+     * headers. BoxOffice's own exceptions render their problem documents
+     * themselves (`BoxOfficeException`);
      * anything else, and every other route, keeps Laravel's rendering.
      * Applications that swap in their own exception handler keep theirs.
      */
@@ -109,6 +112,16 @@ class BoxOfficeServiceProvider extends PackageServiceProvider
                 }
 
                 return Problem::fromValidation($exception)->toResponse();
+            });
+
+            $handler->renderable(function (ThrottleRequestsException $exception, Request $request) use ($prefix): ?JsonResponse {
+                $name = $request->route()?->getName();
+
+                if (! is_string($name) || ! str_starts_with($name, $prefix)) {
+                    return null;
+                }
+
+                return Problem::make('rate_limited', 429, 'Too many requests; retry after the time in Retry-After.')->toResponse($request, $exception->getHeaders());
             });
         });
     }

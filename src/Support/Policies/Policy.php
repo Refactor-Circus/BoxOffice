@@ -6,6 +6,8 @@ namespace RefactorCircus\BoxOffice\Support\Policies;
 
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Model;
+use RefactorCircus\BoxOffice\Domains\Payer\Contracts\PayerResolver;
+use RefactorCircus\BoxOffice\Domains\Payer\Data\Payer;
 use RefactorCircus\BoxOffice\Support\Authorization\BoxOfficeAbilities;
 use RefactorCircus\Keystone\Policies\Policy as KeystonePolicy;
 
@@ -31,21 +33,15 @@ abstract class Policy extends KeystonePolicy
     }
 
     /**
-     * Whether the user is the payer a record belongs to: its `payer_type`
-     * and `payer_id` are the user's morph class and key.
-     *
-     * The payer is compared directly with the signed-in user, which covers
-     * the default case of people paying for themselves. A host whose payers
-     * are organizations replaces the policy (or, from v0.1's payment flow,
-     * resolves the payer through its `PayerResolver`).
+     * Whether the user is the payer a record belongs to: the payer the
+     * bound `PayerResolver` resolves for the user (by default the user
+     * itself, stored under its alias from `box-office.payers`) owns it.
      */
     protected function isPayer(Model $user, Model $record): bool
     {
-        $type = $record->getAttribute('payer_type');
-        $id = $record->getAttribute('payer_id');
+        $payer = $user instanceof Authenticatable ? app(PayerResolver::class)->forActor($user) : Payer::of($user);
 
-        return is_string($type) && $type === $user->getMorphClass()
-            && $id !== null && (string) $id === (string) $user->getKey();
+        return $payer->owns($record);
     }
 
     /**

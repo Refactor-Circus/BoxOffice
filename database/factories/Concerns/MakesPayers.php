@@ -8,6 +8,7 @@ use Closure;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
 use LogicException;
+use RefactorCircus\BoxOffice\Domains\Payer\Support\PayerTypes;
 use ReflectionMethod;
 
 /**
@@ -19,12 +20,13 @@ use ReflectionMethod;
 trait MakesPayers
 {
     /**
-     * Records that belong to this payer.
+     * Records that belong to this payer, stored under its alias from
+     * `box-office.payers`.
      */
     public function forPayer(Model $payer): static
     {
         return $this->state([
-            'payer_type' => $payer->getMorphClass(),
+            'payer_type' => PayerTypes::aliasFor($payer),
             'payer_id' => (string) $payer->getKey(),
         ]);
     }
@@ -37,7 +39,7 @@ trait MakesPayers
     protected static function newPayer(): array
     {
         return [
-            'payer_type' => static fn (): string => (new (self::payerClass()))->getMorphClass(),
+            'payer_type' => static fn (): string => PayerTypes::aliasFor(new (self::payerClass())),
             'payer_id' => static function (): string {
                 // The model's own factory(), so a newFactory() or #[UseFactory] applies.
                 $factory = (new ReflectionMethod(self::payerClass(), 'factory'))->invoke(null);

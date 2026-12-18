@@ -38,6 +38,7 @@ return new class extends Migration
             $table->string('environment', 16);
             $table->foreignId('method_id')->nullable()->constrained(Tables::name('methods'))->nullOnDelete();
             $table->string('method_type', 64)->nullable();
+            $table->json('method_summary')->nullable();
             $table->string('capture_method', 16);
             $table->string('setup_future_usage', 16);
             $table->string('initiator', 16);

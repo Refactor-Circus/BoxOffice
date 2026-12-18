@@ -18,4 +18,5 @@ return [
     'operation_not_supported' => 'The gateway does not support this operation.',
     'gateway_unavailable' => 'The payment gateway is unavailable.',
     'approval_required' => 'This operation needs an approval.',
+    'rate_limited' => 'Too many requests.',
 ];

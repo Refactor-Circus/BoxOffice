@@ -232,7 +232,7 @@ it('makes records for a given payer', function (): void {
 
     $customer = CustomerModel::factory()->forPayer($payer)->create();
 
-    expect($customer->payer_type)->toBe($payer->getMorphClass())
+    expect($customer->payer_type)->toBe('user')
         ->and($customer->payer_id)->toBe((string) $payer->getKey());
 });
 
