@@ -1,8 +1,8 @@
-# Payments: gateway-agnostic payments with an Adyen driver
+# BoxOffice v0.1: gateway-agnostic payments with an Adyen driver
 
 ## Goal
 
-Ship `refactor-circus/box-office` v0.1.0 (working name, shape.md Q-1): a generic Laravel payments package for the Refactor Circus suite. It:
+Ship `refactor-circus/box-office` (BoxOffice) v0.1.0: a generic Laravel payments package for the Refactor Circus suite. It:
 
 - takes payments through gateway drivers for anything the host registers as payable, in any ISO 4217 currency;
 - models payments as intents, with authorisation, capture, void, refund and disputes;
@@ -11,17 +11,17 @@ Ship `refactor-circus/box-office` v0.1.0 (working name, shape.md Q-1): a generic
 - stores payment methods as encrypted gateway tokens, with a stored-credential consent ledger and CIT/MIT flags;
 - verifies, stores, de-duplicates and asynchronously processes gateway webhooks;
 - runs follow-up side effects with leases and evidence-based recovery;
-- serves all of it as a JSON API, MCP tools (writes approval-gated by Guardian), an Atrium module and Keen history.
+- serves all of it as a JSON API with an OpenAPI document, MCP tools (writes approval-gated by Guardian) and Keen history.
 
-Requirements were gathered from the legacy app's `app/Domains/Payment`; the legacy app is not a compatibility target (shape.md "Revision 2"). Host compatibility is in host-glue.md. Industry references are in shape.md "Industry standards".
+Converted from the approved draft (revision 2); the changes made for v0.1 are in shape.md "Decisions taken during build". Requirements were gathered from the legacy app's `app/Domains/Payment`; the legacy app is not a compatibility target (shape.md "Revision 2"). Host compatibility is in host-glue.md. Industry references are in shape.md "Industry standards".
 
 ## Acceptance criteria
 
 ### Package shape
 
-1. The package is `refactor-circus/box-office`, namespace `RefactorCircus\BoxOffice`, provider `BoxOfficeServiceProvider`, facade `BoxOffice`, base exception `BoxOfficeException`, one config `config/box-office.php`.
+1. The package is `refactor-circus/box-office`, namespace `RefactorCircus\BoxOffice`, provider `BoxOfficeServiceProvider`, facade `BoxOffice` (target `RefactorCircus\BoxOffice\BoxOffice`), base exception `BoxOfficeException`, one config `config/box-office.php` (key `box-office`).
 2. `src/Domains/` holds exactly `Gateway`, `Payer`, `Payable`, `Payment`, `Method`, `Webhook`, `FollowUp`, `Idempotency` and `Recovery`, each with only the subdirectories it uses (architecture/domain-modules). `Domains\DomainServiceProvider` registers them in a loop.
-3. Among suite packages, `composer.json` `require` lists exactly `refactor-circus/keystone` `^3.0`, `refactor-circus/keen` `^3.0` and `refactor-circus/guardian` (the release that ships the Approval domain; shape.md Q-3). `tests/ArchTest.php` asserts:
+3. Among suite packages, `composer.json` `require` lists exactly `refactor-circus/keystone` `^3.0`, `refactor-circus/keen` `^3.0` and `refactor-circus/guardian` `^3.2` (the release that ships the Approval domain; shape.md Q-3). `refactor-circus/roster` and `refactor-circus/impex` are `require-dev` only (Guardian's SCIM classes need Roster when the arch presets load them). `tests/ArchTest.php` asserts:
    - Keen is referenced only from `BoxOfficeServiceProvider` and `Support\Audit\*`; Guardian only from `Support\Approvals\*` and the MCP write tools;
    - nothing references Polycart, Roster, Impex, Spotlight, Atrium or Cortex classes;
    - nothing references `Laravel\Pennant`;
@@ -44,7 +44,7 @@ Requirements were gathered from the legacy app's `app/Domains/Payment`; the lega
    - `000005_create_payments_webhook_tables`: `gateway_events`;
    - `000006_create_payments_follow_up_tables`: `follow_ups`, `recoveries`.
 
-   Default names are `box_office_{key}`. Columns are in "Data model".
+   Default names are `box_office_{key}`. Columns are in "Data model". `captures` and `refunds` carry a nullable `settled_at` reserved for reconciliation (Q-6); v0.1 never writes it.
 9. Each table has a model in its domain (`CustomerModel`, `MethodModel`, `MethodSetupModel`, `ConsentModel`, `PaymentModel`, `PaymentLineModel`, `ClaimModel`, `CaptureModel`, `RefundModel`, `DisputeModel`, `IdempotencyKeyModel`, `GatewayEventModel`, `FollowUpModel`, `RecoveryModel`) that resolves table and connection through `Tables`, has a `@property` docblock, a policy from `box-office.policies`, `DispatchesModelEvents` and a factory.
 10. `ConsentModel` and `RecoveryModel` are append-only (update or delete throws `ImmutableRecordException`); `consents` has `created_at` only.
 11. Public identifiers are ULID-based `public_id`s with a type prefix (`pay_`, `pm_`, `seti_`, `re_`, `cap_`, `dp_`, `evt_`, `cus_`), never internal ids (models/stored-identifiers). A payment's `merchant_reference` (unique, default its `public_id`, at most 64 characters) is what the gateway sees as its reference and what webhooks are matched on; a payable or an import may set it.
@@ -135,7 +135,7 @@ Requirements were gathered from the legacy app's `app/Domains/Payment`; the lega
 47. API routes load from each domain's `routes.php` inside one group: `box-office.routes.prefix` (`box-office`), `box-office.routes.middleware` (`['api', 'auth:api']`), names `box-office.*`; nothing loads when `box-office.routes.enabled` is false. Controllers only `return $request->persist();`. `BoxOffice::routes(prefix, middleware, name)` mounts the group again; a test mounts it twice and both answer.
 48. Errors are RFC 9457 problem documents (`application/problem+json`) with `type`, `title`, `status`, `detail`, and `errors` for validation (D-17). Status codes follow D-18.
 49. `POST methods` and `POST payments` are rate-limited per actor (`box-office.limits.methods_per_minute` 5 / `per_hour` 20; `payments_per_minute` 10), answering `429` with `Retry-After`.
-50. The OpenAPI 3.1 document `openapi.json` covers every API and webhook route, the problem types and the `Idempotency-Key` header; a parity test fails when a route is missing. `client/` is `@refactor-circus/box-office-client`, generated from it (`composer client:generate`), with a typed `nextAction` helper.
+50. The OpenAPI 3.1 document `openapi.json` covers every API and webhook route, the problem types and the `Idempotency-Key` header; a parity test fails when a route is missing. The TypeScript client is deferred to v0.2 (shape.md).
 
 ### Follow-ups
 
@@ -165,7 +165,7 @@ Requirements were gathered from the legacy app's `app/Domains/Payment`; the lega
 
 63. **Keen.** Mutating actions are audited while `box-office.audit.enabled`; encrypted columns, tokens, payloads and addresses are excluded from diffs. `Keen::authorizeHistory('box-office', ...)` grants the whole history with `box-office.audit.view` and a record by its `view` policy.
 64. **Abilities.** `BoxOfficeAbilities` (Keystone `Abilities`) defines the table in "Abilities" with descriptions and default grants; Guardian syncs them. `box-office.authorization.enabled` behaves like Tarmac's.
-65. **Atrium (JS only).** `extra.atrium` → `dist/atrium/`. Screens: Payments (filters: status, currency, gateway, needs attention), Payment (lines, amounts, timeline of events, captures, refunds, disputes, follow-ups, recoveries; capture/void/refund buttons behind abilities and approvals), Disputes, Webhook inbox (replay button behind `box-office.events.replay`), Methods (per payer; delete). Recovery stays CLI (Q-4).
+65. **Atrium.** v0.1 ships no Atrium module (deferred to v0.2, shape.md): `composer.json` has no `extra.atrium`, and the README's roadmap says so.
 66. **Cortex.** No code; the `box-office.cortex.enabled` banner names the tools.
 67. **Spotlight.** No code; the README gives a `spotlight.events` block for `PaymentSucceeded`, `PaymentFailed`, `RefundSucceeded`, `DisputeOpened`, `MethodSaved`, `MethodDeleted` and a properties class `Support\Analytics\PaymentProperties` (public id, payable type, method type, brand, amount, currency, gateway).
 68. **Roster.** `box-office.payers` maps aliases to payer models (default the auth user model); a payer may be an organization; the README shows both.
@@ -174,10 +174,10 @@ Requirements were gathered from the legacy app's `app/Domains/Payment`; the lega
 
 ### Docs and tests
 
-71. `README.md` follows Tarmac's sections, plus "PCI DSS scope" (what the host must do to stay SAQ A: embed only gateway-hosted fields, protect the embedding page's scripts; when it becomes SAQ A-EP), "Idempotency", "Money", "Payment lifecycle" (state diagram), "Writing a driver" (the conformance suite) and "What is not verified" (Adyen paths only exercised against faked HTTP; sessions; disputes). Also `CHANGELOG.md`, the Boost skill `resources/boost/skills/box-office-development/SKILL.md`, `docs/agent/product/roadmap.md` (reconciliation and payouts next), `docs/agent/standards.index.yml`, `CLAUDE.md`. `DocsTest` asserts the README names every route, tool, ability, command and config section.
-72. Feature tests through named routes cover: create/replay/fingerprint conflict/in-progress conflict; concurrency (two connections, claim race); stored-method scope; 3DS round trip; manual capture, partial and multiple captures, over-capture; void; refunds (partial, multiple, over-refund, unknown); disputes from events; unknown resolution by lookup and by webhook; out-of-order and duplicate webhooks; signature, environment and merchant checks; replay and prune; method setup, dedupe by fingerprint, removal with token disable; consent rows; follow-up lease, expiry, exhaustion, status mismatch; recovery guards and claim release; approval-required on HTTP and MCP; multi-currency (JPY and KWD payments end to end).
+71. `README.md` follows Tarmac's sections, plus "PCI DSS scope" (what the host must do to stay SAQ A: embed only gateway-hosted fields, protect the embedding page's scripts; when it becomes SAQ A-EP), "Idempotency", "Money", "Payment lifecycle" (state diagram), "Writing a driver" (the conformance suite) and "What is not verified" (Adyen paths only exercised against faked HTTP; sessions; disputes). Also `CHANGELOG.md`, the Boost skill `resources/boost/skills/box-office-development/SKILL.md`, `docs/agent/product/roadmap.md` (Atrium module, TypeScript client, then reconciliation and payouts), `docs/agent/standards.index.yml`, `CLAUDE.md`. `DocsTest` asserts the README names every route, tool, ability, command and config section.
+72. Feature tests through named routes cover: create/replay/fingerprint conflict/in-progress conflict; claim race (a second payment for a claimed key fails under `payable`); stored-method scope; 3DS round trip; manual capture, partial and multiple captures, over-capture; void; refunds (partial, multiple, over-refund, unknown); disputes from events; unknown resolution by lookup and by webhook; out-of-order and duplicate webhooks; signature, environment and merchant checks; replay and prune; method setup, dedupe by fingerprint, removal with token disable; consent rows; follow-up lease, expiry, exhaustion, status mismatch; recovery guards and claim release; approval-required on HTTP and MCP; multi-currency (JPY and KWD payments end to end).
 73. Unit tests: `Money`/`Currency`, `RoutingNumber`, `CardExpiry`, Adyen signature vectors (Adyen's published examples), Adyen URL and environment rules, result mapping, refusal messages, `PaymentStatus` transitions, idempotency fingerprint canonicalisation, the blind index.
-74. `tests/ArchTest.php` enforces AC 3, AC 4, the suite preset, `Arch::modelsWithoutPolicies()`, `Arch::literalTableNames()`, `actionEventGaps()`, `writesOutsideTransactions()`. `composer test` (Pint, PHPStan max with Larastan, type coverage, Pest) passes.
+74. `tests/ArchTest.php` enforces AC 3, AC 4, the suite preset, `Arch::modelsWithoutPolicies()`, `Arch::literalTableNames()`, `actionEventGaps()`, `writesOutsideTransactions()`. `composer test` (PHPStan level 7 with Larastan, the suite's level; Pint; type coverage 100; Pest) passes.
 
 ## Design
 
@@ -409,7 +409,19 @@ Settlement reconciliation and payouts (roadmap). Dispute evidence submission. Dr
 ## Risks
 
 - **Adyen driver tested against faked HTTP only.** The conformance suite and Adyen's published HMAC test vectors are the baseline; a sandbox smoke test is listed under "What is not verified".
-- **Lock order** across customer, payment, operation and the payable's own rows needs a concurrency test on a real MySQL connection; SQLite does not show it.
-- **Guardian dependency** (Q-3): the Approval domain is not built yet.
+- **Lock order** across customer, payment, operation and the payable's own rows needs a concurrency test on a real MySQL connection; SQLite does not show it. Deferred (shape.md).
+- **Guardian dependency** (Q-3): the Approval domain is built but not merged or tagged; `composer.json` requires `^3.2` and resolves only through the local install until Guardian releases it.
 - **Async operations.** Captures, cancels and refunds on Adyen confirm only by webhook; a lost webhook leaves an operation `pending` until reported (AC 55) or recovered.
 - **SAQ A depends on the host.** The package can keep card data off the server but cannot protect the host's checkout page scripts; the README says so plainly.
+
+## Implementation conventions (binding for every task group)
+
+- **Package key** `box-office`: `Package::make('box-office', __NAMESPACE__)->label('BoxOffice')->server(BoxOfficeServer::class)->authorization()`. Route names `box-office.*`, abilities `box-office.*`, commands `box-office:*`, translations `box-office::`.
+- **Tables** through `Support\Tables` (`CONFIG = 'box-office.tables'`); writes in `Tables::db()->transaction()`; never the `DB` facade.
+- **Actions** extend `Keystone\Actions\Action`, are `final`, implement `protected handle()` that dispatches the starting event, calls private `perform()`, dispatches the finished event. Starting events implement `ActionStartingEvent`, finished `ActionFinishedEvent`. Read actions have no events.
+- **Gateway calls happen outside transactions**; their results are recorded in a new transaction. `Approvals::run()` is never called inside a transaction.
+- **Data** extend `Keystone\Data\Data` (`final readonly`, static `rules()`); HTTP requests build with `fromValidated()`.
+- **Requests** extend the package's `Http\Requests\Request`; controllers only `return $request->persist();`.
+- **Resources** extend `Keystone\Http\Resources\JsonResource`, expose `public_id` as `id`, money as `{value, currency}` (`Support\Money::toArray()`).
+- **Errors**: RFC 9457 problem documents (`application/problem+json`, `type` `urn:box-office:problem:{type}`) for `BoxOfficeException` subclasses that carry a problem type, and for `ValidationException` on `box-office.*` routes (`validation_error`, with `errors`).
+- **Tests**: Feature tests by route name with `Passport::actingAs()`; the Fake gateway is the default gateway in tests; Adyen only through `Http::fake()` with recorded-shape fixtures in `tests/Fixtures/Adyen/`; `Http::preventStrayRequests()` in `TestCase`, so nothing reaches a real gateway.
