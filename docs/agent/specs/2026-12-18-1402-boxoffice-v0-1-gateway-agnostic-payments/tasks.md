@@ -88,6 +88,6 @@ depends on: 8, 9
 files: openapi.json, workbench/**, README.md, CHANGELOG.md, AGENTS.md, resources/boost/skills/box-office-development/SKILL.md, docs/agent/product/roadmap.md, src/Support/Analytics/PaymentProperties.php, tests/ArchTest.php, tests/Feature/{OpenApi,Docs,Composer}Test.php
 criteria: 3, 4, 50, 65, 67, 68, 69, 71, 72, 74
 
-- [ ] 10.1 Write tests: OpenAPI route parity, DocsTest (every route, tool, ability, command, config section named), ComposerTest (requires, no extra.atrium), arch rules (Keen/Guardian confinement, no sibling references, no Pennant, no class_exists guards, gateway vocabulary confinement, policies, literal tables, action events, transactions)
-- [ ] 10.2 Generate openapi.json; write README, CHANGELOG, Boost skill, roadmap, AGENTS.md; PaymentProperties
-- [ ] 10.3 Run composer test (full gate); all green
+- [x] 10.1 Write tests: OpenAPI route parity, DocsTest (every route, tool, ability, command, config section named), ComposerTest (requires, no extra.atrium), arch rules (Keen/Guardian confinement, no sibling references, no Pennant, no class_exists guards, gateway vocabulary confinement, policies, literal tables, action events, transactions)
+- [x] 10.2 Generate openapi.json; write README, CHANGELOG, Boost skill, roadmap, AGENTS.md; PaymentProperties
+- [x] 10.3 Run composer test (full gate); all green

@@ -11,7 +11,6 @@ composer.lock
 .vscode
 composer.local.json
 composer.local.lock
-/client/node_modules
 /atrium/node_modules
 
 # ringside generated files

@@ -40,6 +40,7 @@
         "pestphp/pest-plugin-laravel": "^5.0.1",
         "pestphp/pest-plugin-type-coverage": "^5.0.3",
         "phpstan/extension-installer": "^1.4.3",
+        "refactor-circus/impex": "^3.0",
         "refactor-circus/ringside": "dev-main",
         "refactor-circus/roster": "^3.0",
         "refactor-circus/standards": "dev-main"
@@ -96,10 +97,8 @@
             "@test:types",
             "@test:unit"
         ],
-        "client:generate": [
-            "@php vendor/bin/testbench workbench:openapi openapi.json",
-            "npm --prefix client ci",
-            "npm --prefix client run generate"
+        "openapi:generate": [
+            "@php vendor/bin/testbench workbench:openapi openapi.json"
         ],
         "clear": [
             "@php vendor/bin/testbench package:purge-skeleton --ansi"

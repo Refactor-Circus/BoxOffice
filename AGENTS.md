@@ -24,7 +24,20 @@ This repository is a Laravel package. Keep the package focused, idiomatic, and e
 - `Idempotency`: the `Idempotency-Key` middleware and key store.
 - `Recovery`: operator recovery, claim release, key rotation and their audit (`RecoveryModel`).
 
-Shared code lives in `src/Support` (`Tables`, `Money`, `Currency`, `PublicId`, `Encryption\*`, `Problems\*`, `Authorization\*`, `Policies\Policy`) and `src/Exceptions` (`BoxOfficeException` and its shared subclasses).
+Shared code lives in `src/Support` (`Tables`, `Money`, `Currency`, `PublicId`, `Encryption\*`, `Problems\*`, `Authorization\*`, `Policies\Policy`, `Approvals\*` (the only code that names Guardian), `Audit\*` (with the provider, the only code that names Keen), `Analytics\PaymentProperties`) and `src/Exceptions` (`BoxOfficeException` and its shared subclasses). `src/Mcp/BoxOfficeServer` lists the MCP tools.
+
+## Rules (the arch tests enforce most of them)
+
+- Gateway field names (`merchantAccount`, `pspReference`, `storedPaymentMethodId`, `shopperReference`, `additionalData`, `eventCode`, ...) appear only in `Domains/Gateway/Drivers/{Adyen,Fake}`; everything else speaks the neutral vocabulary (`account`, `reference`, `customerReference`, `token`).
+- No class of Polycart, Roster, Impex, Spotlight, Atrium or Cortex, no `Laravel\Pennant`, and no `class_exists()` guard on a suite class anywhere in `src/`: those integrations are README recipes.
+- Actions are final Keystone actions with a starting and a finished event (read actions are listed in `tests/ArchTest.php`), write inside `Tables::db()->transaction()`, and never call a gateway or `Approvals::run()` inside a transaction.
+- Every model has a policy in the config; tables are named through `Tables`.
+
+## OpenAPI
+
+`openapi.json` is generated: after changing a route, request or resource, run `composer openapi:generate` (`php vendor/bin/testbench workbench:openapi openapi.json`) and commit it; `tests/Feature/OpenApiTest.php` fails while it is stale or misses a `box-office.*` route. Scramble is configured only in the workbench (`workbench/app/Providers/WorkbenchServiceProvider.php`), and what it cannot infer (problem documents, `Idempotency-Key`, approvals, webhooks, resource schemas) is written by `workbench/app/OpenApi/BoxOfficeOpenApi.php`. There is no TypeScript client yet (v0.2).
+
+When you add a route, tool, ability, command or config section, name it in README.md too: `tests/Feature/DocsTest.php` checks.
 
 ## Quick Commands
 
@@ -32,6 +45,7 @@ Shared code lives in `src/Support` (`Tables`, `Money`, `Currency`, `PublicId`, `
 - Formatting check: `composer lint:check`
 - Static analysis: `composer analyse`
 - Pest tests: `composer test:unit`
+- OpenAPI document: `composer openapi:generate`
 - Workbench build: `composer build`
 - Workbench server: `composer serve`
 

@@ -391,3 +391,39 @@ One section per task group: what was built, decisions taken (delegated; "decided
 - **Config used**: `follow_ups.handlers|max_attempts|lease_seconds|status.enabled|status.interval_minutes|status.max_attempts`, `recovery.quiet_minutes|report_after_minutes`, `schedule.enabled`, `queue.connection|queue`, `encryption.key|previous_keys|index_key` (rotation procedure: new key, old into `previous_keys`, run rotate, then drop the old key; without `index_key`, rotation also changes every token hash).
 - **Follow-up docs**: outcome table (delivered/uncertain/retryable/failed/parked), the lease formula, `ChecksStatus` + `RemoteStatus` and the reconciliation values, `PaymentRequiresAttentionException` issue codes (hook it in the host's exception reporting/alerting), the operator runbook (inspect → recover preview → stop workers → apply).
 - Keen: the new action events carry ids/models only (no secrets); `RotateEncryptionAction` events carry counts.
+
+## Group 10: OpenAPI, docs and architecture rules
+
+### What shipped
+
+- **OpenAPI** (AC 50): `workbench/app/Console/Commands/ExportOpenApiCommand.php` (`workbench:openapi {path=openapi.json}`: migrates a fresh in-memory SQLite connection, runs `scramble:export`, then post-processes) and `workbench/app/OpenApi/BoxOfficeOpenApi.php` (the post-processing). Scramble is configured only in `WorkbenchServiceProvider` (api path `box-office`, version `0.1.0`, routes named `box-office.*`, operationId = route name, no cache). Committed `openapi.json`: OpenAPI 3.1, server `/box-office`, 22 operations (every `box-office.*` route incl. Keen's `box-office.history.index` and both webhook routes), passport bearer security, `Money` `{value, currency}` schema referenced from every resource amount, `Problem` (every `urn:box-office:problem:*` type from `lang/en/problems.php`), `ApprovalProblem` + `ApprovalAnswer` (from `ActionApprovals::ANSWER_FIELDS`), `Idempotency-Key` header parameter (required, 1–255 visible ASCII) and `Idempotent-Replayed`/`Retry-After` headers. Export is byte-identical across runs and has no host URLs or local paths. `composer openapi:generate` replaces `client:generate`; `/client/node_modules` dropped from `.gitignore`.
+- **Arch** (AC 3, 4, 74) in `tests/ArchTest.php`: no Polycart/Roster/Impex/Spotlight/Atrium/Cortex namespace in `src/`, no `Laravel\Pennant`, no `class_exists()` guard on a suite class (resolves `use` aliases), gateway vocabulary (`merchantAccount`, `pspReference`, `storedPaymentMethodId`, `shopperInteraction`, `hmacSignature`, `recurringProcessingModel`, `shopperReference`, `additionalData`, `eventCode`) only under `Domains/Gateway/Drivers/{Adyen,Fake}/`; the earlier preset, policy, literal-table, action-event, transaction, connection and Keen/Guardian confinement rules stay.
+- **ComposerTest**: `require` names exactly guardian `^3.2`, keen `^3.0`, keystone `^3.0(.x)` (plus PHP/Laravel/MCP); roster and impex require-dev only; no polycart/spotlight/atrium/cortex/pennant(plus) anywhere; no `extra.atrium`; scramble dev-only; `openapi:generate` present, `client:generate` gone.
+- **Docs**: README rewritten (all spec sections incl. PCI scope, lifecycle diagram + transition table, follow-ups, runbook, every route/tool/ability/command/config section, Spotlight block, Polycart + Impex recipes, writing a driver, what is not verified); CHANGELOG `v0.1.0` (Unreleased) with the six migrations and their tables; Boost skill `resources/boost/skills/box-office-development/SKILL.md`; `docs/agent/product/roadmap.md`; AGENTS.md (Support list, rules, OpenAPI section, `openapi:generate` quick command; ring-master block and domain list kept; CLAUDE.md is its symlink).
+- **DocsTest** (AC 71, 65, 67–69): README names every `box-office.*` route, every MCP tool (13 + `list-box-office-history-tool`), every ability, every command, every top-level `box-office.*` config section and the required headings; Spotlight classes exist; CHANGELOG lists every migration; roadmap defers Atrium/TypeScript; skill placeholder gone; CLAUDE.md == AGENTS.md.
+- **`Support\Analytics\PaymentProperties`** (AC 67): Spotlight properties resolver: `__invoke` (payment succeeded/failed), `refund`, `dispute`, `method`; ids, types, brand, minor amount, currency, gateway only. `tests/Feature/PaymentPropertiesTest.php`.
+- **AC 72 review**: every item in the coverage list maps to existing feature tests through named routes, except "unknown resolution by webhook", now `ProcessGatewayEventTest` "resolves an unknown payment when the gateway's webhook says it was authorised".
+
+### Decisions (decided during build, pending owner review)
+
+- `refactor-circus/impex` `^3.0` added to require-dev: Roster (require-dev) requires it and AC 3 places it there.
+- `Idempotency-Key` is documented on API POST/DELETE routes only (those with the `RequireIdempotency` middleware), not on the webhook POSTs.
+- 401/403/404 keep Laravel's `{message}` JSON in the document (that is what the API answers); problem+json is documented for the BoxOffice problem types, validation (422) and Guardian approvals. Gated routes' 403 has both `application/json` and `application/problem+json` (`ApprovalProblem`).
+- Success bodies Scramble cannot infer from the controllers are set per route in `BoxOfficeOpenApi::SUCCESS` (e.g. `methods.store` 201 method / 202 setup, `cancel` 200/202, `methods.destroy` 204, history cursor page of Keen's `AuditEntryResource`).
+- Sibling namespaces are checked by a text scan of `src/`, not `not->toUse([...])`: six namespaces in one `toUse` exhausted the 512 MB limit.
+- The Guardian arch rule stays stricter than AC 3 (Guardian only in `Support/Approvals` and the provider).
+- No `mission.md`: no sibling package has one.
+
+### Deviations
+
+- Files outside the group list: `testbench.yaml` (MCP provider, workbench provider, Keen migrations for the export), `composer.json`, `.gitignore`, `src/Domains/Payer/Contracts/CustomerReferences.php` (docblock no longer names Adyen's `shopperReference`, which the vocabulary rule caught), `src/Domains/Gateway/Drivers/Fake/FakeWebhookBuilder.php` (docblock route name `box-office.webhooks.receive`), `tests/Feature/Webhook/ProcessGatewayEventTest.php` (one AC 72 test).
+- Gate fix found here: `OpenApiTest` spawns `vendor/bin/testbench`, which copies `workbench/.env.example` over the shared Testbench skeleton `.env` while it runs; parallel workers booting meanwhile loaded `QUEUE_CONNECTION=database` and 27 webhook tests failed. The child now runs with `LARAVEL_PARALLEL_TESTING=1`, `TEST_TOKEN=openapi`, so Testbench writes and reads `.env_test_openapi` instead.
+
+### Follow-ups
+
+- v0.2 per roadmap: pin the Guardian approvals release, Atrium module, TypeScript client generated from `openapi.json` (`client:generate` + drift CI job).
+- Scramble infers request bodies from the form requests; nested shapes it cannot read (e.g. `payment_method.gateway_payload`) appear as open objects.
+
+### Gate
+
+`composer test`: PHPStan level 7 0 errors; `pint --test` passed; type coverage 100.0 %; `pest --parallel` 843 passed (3240 assertions), stable over 4 consecutive parallel runs. `vendor/bin/ringside check`: passed.

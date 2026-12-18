@@ -8,7 +8,7 @@ use RefactorCircus\BoxOffice\Domains\Gateway\Data\GatewayScope;
 use RefactorCircus\BoxOffice\Domains\Payer\Data\Payer;
 
 /**
- * How a payer is named at a gateway (Adyen's `shopperReference`), when
+ * How a payer is named at a gateway (its customer reference), when
  * `box-office.customers.reference` names a class instead of `ulid`. The
  * reference must be unique per gateway scope, stable for the payer, and
  * never personal data (no email, no name).

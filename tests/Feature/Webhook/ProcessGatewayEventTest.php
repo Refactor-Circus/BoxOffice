@@ -54,6 +54,19 @@ describe('payments', function (): void {
             ->and(InvoicePayable::called())->toContain('secured');
     });
 
+    it('resolves an unknown payment when the gateway\'s webhook says it was authorised', function (): void {
+        $this->gateway->authorizeReturns(GatewayResult::unknown());
+        $payment = Operations::paid($this->payer);
+
+        expect($payment->status)->toBe(PaymentStatus::Unknown);
+
+        Webhooks::post(BoxOffice::fakeWebhook()->paymentAuthorised($payment->merchant_reference, $payment->money(), 'psp_late'))->assertOk();
+
+        expect(Webhooks::latest()->status)->toBe(EventStatus::Processed)
+            ->and($payment->refresh()->status)->toBe(PaymentStatus::Succeeded)
+            ->and($payment->reference)->toBe('psp_late');
+    });
+
     it('holds a manual-capture payment for capture', function (): void {
         $payment = Webhooks::processing($this->gateway, $this->payer, manual: true);
 

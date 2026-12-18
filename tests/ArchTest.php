@@ -135,7 +135,136 @@ arch('Keen is reached only from the provider and Support\Audit')
     ->not->toUse('RefactorCircus\Keen')
     ->ignoring(['RefactorCircus\BoxOffice\BoxOfficeServiceProvider', 'RefactorCircus\BoxOffice\Support\Audit']);
 
+// AC 3 also allows the MCP write tools; they reach Guardian through
+// Support\Approvals\ActionApprovals, so the rule stays the stricter one.
 arch('Guardian is reached only from Support\Approvals')
     ->expect('RefactorCircus\BoxOffice')
     ->not->toUse('RefactorCircus\Guardian')
     ->ignoring('RefactorCircus\BoxOffice\Support\Approvals');
+
+/*
+ * Every PHP file under src/, by path.
+ *
+ * @return list<string>
+ */
+function boxOfficeSourceFiles(): array
+{
+    $files = [];
+
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__).'/src', FilesystemIterator::SKIP_DOTS)) as $file) {
+        if ($file instanceof SplFileInfo && str_ends_with($file->getPathname(), '.php')) {
+            $files[] = $file->getPathname();
+        }
+    }
+
+    sort($files);
+
+    return $files;
+}
+
+/*
+ * The `file:line` of every line of the given files matching the pattern.
+ *
+ * @param  list<string>  $files
+ * @return list<string>
+ */
+function boxOfficeMatchingLines(array $files, string $pattern): array
+{
+    $found = [];
+
+    foreach ($files as $file) {
+        foreach (file($file) ?: [] as $number => $line) {
+            if (preg_match($pattern, $line, $match) === 1) {
+                $found[] = str_replace(dirname(__DIR__).'/', '', $file).':'.($number + 1).' '.$match[0];
+            }
+        }
+    }
+
+    return $found;
+}
+
+// Hosts compose these packages with BoxOffice (README recipes); BoxOffice
+// itself never names them (AC 3): not in a `use`, a type or a string. A text
+// scan rather than toUse(): resolving six whole packages for toUse() runs
+// the arch suite out of memory.
+arch('the package names no Polycart, Roster, Impex, Spotlight, Atrium or Cortex class')
+    ->expect(fn (): array => boxOfficeMatchingLines(boxOfficeSourceFiles(), '/RefactorCircus\\\\{1,2}(Polycart|Roster|Impex|Spotlight|Atrium|Cortex)\b/'))
+    ->toBeEmpty();
+
+arch('the package uses no Pennant')
+    ->expect('RefactorCircus\BoxOffice')
+    ->not->toUse('Laravel\Pennant');
+
+arch('the package names no Pennant class, even as a string')
+    ->expect(fn (): array => boxOfficeMatchingLines(boxOfficeSourceFiles(), '/Laravel\\\\{1,2}Pennant\b/'))
+    ->toBeEmpty();
+
+/*
+ * The `file:line` of every class_exists() call on a suite class: a string
+ * naming RefactorCircus, or a `::class` imported from a RefactorCircus
+ * package other than BoxOffice.
+ *
+ * @param  list<string>  $files
+ * @return list<string>
+ */
+function boxOfficeSuiteClassExistsGuards(array $files): array
+{
+    $found = [];
+
+    foreach ($files as $file) {
+        $source = (string) file_get_contents($file);
+        preg_match_all('/^use\s+([\w\\\\]+)(?:\s+as\s+(\w+))?;/m', $source, $imports, PREG_SET_ORDER);
+        $aliases = [];
+
+        foreach ($imports as $import) {
+            $aliases[$import[2] ?? '' ?: class_basename($import[1])] = $import[1];
+        }
+
+        foreach (file($file) ?: [] as $number => $line) {
+            if (preg_match('/class_exists\(\s*(?:[\'"]\\\\?([\w\\\\]+)[\'"]|\\\\?([\w\\\\]+)::class)/', $line, $match) !== 1) {
+                continue;
+            }
+
+            $class = ($match[1] ?? '') !== '' ? $match[1] : ($aliases[$match[2] ?? ''] ?? ($match[2] ?? ''));
+            $class = str_replace('\\\\', '\\', ltrim($class, '\\'));
+
+            if (str_starts_with($class, 'RefactorCircus\\') && ! str_starts_with($class, 'RefactorCircus\\BoxOffice\\')) {
+                $found[] = str_replace(dirname(__DIR__).'/', '', $file).':'.($number + 1).' '.$class;
+            }
+        }
+    }
+
+    return $found;
+}
+
+// Suite packages are required, never probed for (AC 3).
+arch('no class_exists() guard on a suite class')
+    ->expect(fn (): array => boxOfficeSuiteClassExistsGuards(boxOfficeSourceFiles()))
+    ->toBeEmpty();
+
+/*
+ * Gateway field names (AC 4): they belong to the drivers alone, so every
+ * other domain speaks the neutral vocabulary (`account`, `reference`,
+ * `customerReference`, `token`, ...).
+ */
+const BOX_OFFICE_GATEWAY_VOCABULARY = [
+    'merchantAccount',
+    'pspReference',
+    'storedPaymentMethodId',
+    'shopperInteraction',
+    'hmacSignature',
+    'recurringProcessingModel',
+    'shopperReference',
+    'additionalData',
+    'eventCode',
+];
+
+arch('gateway field names appear only in the Adyen and Fake drivers')
+    ->expect(fn (): array => boxOfficeMatchingLines(
+        array_values(array_filter(
+            boxOfficeSourceFiles(),
+            fn (string $file): bool => preg_match('#/src/Domains/Gateway/Drivers/(Adyen|Fake)/#', $file) !== 1,
+        )),
+        '/\b('.implode('|', BOX_OFFICE_GATEWAY_VOCABULARY).')\b/i',
+    ))
+    ->toBeEmpty();

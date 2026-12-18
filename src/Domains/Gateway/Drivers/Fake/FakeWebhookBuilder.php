@@ -21,7 +21,7 @@ use RefactorCircus\BoxOffice\Support\Money;
  *
  *     $webhook = BoxOffice::fakeWebhook()->paymentAuthorised($payment->merchant_reference, $payment->money());
  *
- *     $this->call('POST', route('box-office.webhooks', 'fake'), server: $webhook->server(), content: $webhook->body());
+ *     $this->call('POST', route('box-office.webhooks.receive', 'fake'), server: $webhook->server(), content: $webhook->body());
  */
 final class FakeWebhookBuilder
 {
