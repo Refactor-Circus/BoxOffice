@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
 import PaymentPage from '../src/pages/payments/[payment].vue'
-import { chooseOption, clearAtriumData, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, settle, tableRows, type PackageCall, type PackageRoutes } from '@refactor-circus/atrium/testing'
+import { chooseOption, clearAtriumData, expectAccessible, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, settle, tableRows, type PackageCall, type PackageRoutes } from '@refactor-circus/atrium/testing'
 import { PAYMENT_ID, capturedPayment, followUp, page, payment, paymentEvent, recovery, requests, screenPayload, validationProblem } from './data'
 
 /*
@@ -58,6 +58,8 @@ describe('the payment', () => {
     expect(api).toHaveBeenCalledWith('/screens/box-office.payment', { query: { record: PAYMENT_ID, tab: undefined } })
     expect(wrapper.find('[data-testid="box-office-payment-title"]').text()).toBe('ORDER-1001')
     expect(wrapper.find('[data-testid="box-office-payment-summary"] [data-testid="box-office-status"]').text()).toBe('Awaiting capture')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows its amounts and the method it used', async () => {
@@ -69,6 +71,8 @@ describe('the payment', () => {
     expect(wrapper.find('[data-testid="box-office-amount-disputed"]').text()).toBe('$10.00')
     expect(wrapper.find('[data-testid="box-office-amount-capturable"]').text()).toBe('$0.00')
     expect(wrapper.find('[data-testid="box-office-payment-method"]').text()).toBe('visa •••• 4242')
+
+    await expectAccessible(wrapper)
   })
 
   it('lists its lines, captures, refunds and disputes', async () => {
@@ -80,6 +84,8 @@ describe('the payment', () => {
     expect(tableRows(wrapper, 'box-office-refunds-table')[0]!.text()).toContain('Requested by the customer')
     expect(tableRows(wrapper, 'box-office-refunds-table')[0]!.text()).toContain('Pending')
     expect(tableRows(wrapper, 'box-office-disputes-table')[0]!.text()).toContain('Needs a response')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows its timeline from the payment\'s events', async () => {
@@ -92,6 +98,8 @@ describe('the payment', () => {
     expect(events).toHaveLength(1)
     expect(events[0]!.text()).toContain('Payment · AUTHORISATION')
     expect(events[0]!.text()).toContain('Processed')
+
+    await expectAccessible(wrapper)
   })
 
   it('lists the payment\'s follow-ups and recovery runs', async () => {
@@ -102,6 +110,8 @@ describe('the payment', () => {
     expect(requests(calls, 'GET', '/recoveries')[0]!.query).toEqual({ per_page: '25', payment: PAYMENT_ID })
     expect(tableRows(wrapper, 'box-office-follow-ups-table')[0]!.text()).toContain('erp-invoice')
     expect(tableRows(wrapper, 'box-office-recoveries-table')[0]!.text()).toContain('payment.absent')
+
+    await expectAccessible(wrapper)
   })
 
   it('hides the follow-ups and recovery runs when the user may not see them', async () => {
@@ -111,6 +121,8 @@ describe('the payment', () => {
     expect(wrapper.find('[data-testid="box-office-follow-ups"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="box-office-recoveries"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="box-office-payment-summary"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('says so when the payment does not exist', async () => {
@@ -118,6 +130,8 @@ describe('the payment', () => {
     const wrapper = await mountPage()
 
     expect(wrapper.find('[data-testid="box-office-not-found"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice on a 403, and an error with retry on another failure', async () => {
@@ -147,6 +161,8 @@ describe('capture', () => {
     expect(requests(calls, 'GET', '/payments/{payment}')).toHaveLength(2)
     expect(requests(calls, 'GET', '/payments/{payment}/events')).toHaveLength(2)
     expect(wrapper.find('[data-testid="box-office-notice"]').text()).toBe('$125.00 captured.')
+
+    await expectAccessible(wrapper)
   })
 
   it('captures part of it in minor units', async () => {
@@ -158,6 +174,8 @@ describe('capture', () => {
     await settle()
 
     expect(requests(calls, 'POST', '/payments/{payment}/captures')[0]!.body).toEqual({ amount: { value: 1050, currency: 'USD' } })
+
+    await expectAccessible(wrapper)
   })
 
   it('refuses an amount that is not one, without sending it', async () => {
@@ -170,6 +188,8 @@ describe('capture', () => {
 
     expect(requests(calls, 'POST', '/payments/{payment}/captures')).toHaveLength(0)
     expect(wrapper.find('[data-testid="box-office-capture-form"]').text()).toContain('Enter a positive amount')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows a 422 beside the amount and does not reload', async () => {
@@ -181,6 +201,8 @@ describe('capture', () => {
 
     expect(wrapper.find('[data-testid="box-office-capture-form"]').text()).toContain('The amount is more than can be captured.')
     expect(requests(calls, 'GET', '/payments/{payment}')).toHaveLength(1)
+
+    await expectAccessible(wrapper)
   })
 
   it('offers no capture once nothing is capturable', async () => {
@@ -189,6 +211,8 @@ describe('capture', () => {
 
     expect(wrapper.find('[data-testid="box-office-capture-form"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="box-office-void-form"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -208,6 +232,8 @@ describe('void', () => {
     expect(cancel[0]!.headers.get('Idempotency-Key')).toMatch(UUID)
     expect(requests(calls, 'GET', '/payments/{payment}')).toHaveLength(2)
     expect(wrapper.find('[data-testid="box-office-notice"]').text()).toBe('Payment voided.')
+
+    await expectAccessible(wrapper)
   })
 
   it('voids nothing when the confirmation is refused', async () => {
@@ -219,6 +245,8 @@ describe('void', () => {
     await settle()
 
     expect(requests(calls, 'POST', '/payments/{payment}/cancel')).toHaveLength(0)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows a 422 beside the reason', async () => {
@@ -229,6 +257,8 @@ describe('void', () => {
     await settle()
 
     expect(wrapper.find('[data-testid="box-office-void-form"]').text()).toContain('The reason may not be greater than 255 characters.')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when the void is refused', async () => {
@@ -239,6 +269,8 @@ describe('void', () => {
     await settle()
 
     expect(wrapper.find('[data-testid="box-office-alert-region"]').text()).toContain('You may not make this change.')
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -258,6 +290,8 @@ describe('refund', () => {
     expect(refund[0]!.headers.get('Idempotency-Key')).toMatch(UUID)
     expect(requests(calls, 'GET', '/payments/{payment}')).toHaveLength(2)
     expect(wrapper.find('[data-testid="box-office-notice"]').text()).toBe('$100.00 refunded.')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows a 422 beside the amount', async () => {
@@ -268,6 +302,8 @@ describe('refund', () => {
     await settle()
 
     expect(wrapper.find('[data-testid="box-office-refund-form"]').text()).toContain('The amount is more than can be refunded.')
+
+    await expectAccessible(wrapper)
   })
 
   it('offers no refund before anything is captured', async () => {
@@ -275,5 +311,7 @@ describe('refund', () => {
     const wrapper = await mountPage()
 
     expect(wrapper.find('[data-testid="box-office-refund-form"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 })

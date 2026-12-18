@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
 import FollowUpsPage from '../src/pages/follow-ups.vue'
 import RecoveriesPage from '../src/pages/recoveries.vue'
-import { chooseOption, clearAtriumData, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, setChecked, settle, tableRows, useRouter, type PackageCall, type PackageRoutes } from '@refactor-circus/atrium/testing'
+import { chooseOption, clearAtriumData, expectAccessible, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, setChecked, settle, tableRows, type PackageCall, type PackageRoutes, useRouter } from '@refactor-circus/atrium/testing'
 import { PAYMENT_ID, followUp, page, recovery, requests, screenPayload } from './data'
 
 /*
@@ -53,6 +53,8 @@ describe('the follow-ups', () => {
     expect(row.text()).toContain('Outcome unknown')
     expect(row.text()).toContain('timeout')
     expect(row.text()).toContain('Not found')
+
+    await expectAccessible(wrapper)
   })
 
   it('filters by state, name and needs attention (sent as 1)', async () => {
@@ -67,6 +69,8 @@ describe('the follow-ups', () => {
 
     expect(requests(calls, 'GET', '/follow-ups').at(-1)!.query).toEqual({ per_page: '25', state: 'failed', name: 'erp-invoice', needs_attention: '1' })
     expect(useRouter().currentRoute.value.query).toEqual({ state: 'failed', name: 'erp-invoice', needs_attention: '1' })
+
+    await expectAccessible(wrapper)
   })
 
   it('says so when none match, and shows no-access on a 403', async () => {
@@ -78,6 +82,8 @@ describe('the follow-ups', () => {
     const wrapper = await mountPage(FollowUpsPage, '/box-office/follow-ups')
     expect(wrapper.text()).toContain('No access')
     expect(wrapper.find('[data-testid="box-office-filters"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows an error with retry on another failure', async () => {
@@ -85,6 +91,8 @@ describe('the follow-ups', () => {
     const wrapper = await mountPage(FollowUpsPage, '/box-office/follow-ups')
 
     expect(wrapper.find('[data-testid="box-office-retry"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -100,6 +108,8 @@ describe('the recovery runs', () => {
     expect(row.text()).toContain('payment.absent')
     expect(row.text()).toContain('Applied')
     expect(row.text()).toContain('ops@example.com')
+
+    await expectAccessible(wrapper)
   })
 
   it('filters by outcome', async () => {
@@ -111,6 +121,8 @@ describe('the recovery runs', () => {
     await settle()
 
     expect(requests(calls, 'GET', '/recoveries').at(-1)!.query).toEqual({ per_page: '25', outcome: 'refused' })
+
+    await expectAccessible(wrapper)
   })
 
   it('offers no way to run a recovery (B-8)', async () => {
@@ -118,6 +130,8 @@ describe('the recovery runs', () => {
     const wrapper = await mountPage(RecoveriesPage, '/box-office/recoveries')
 
     expect(wrapper.findAll('button').map(button => button.text()).filter(text => /run|apply/i.test(text))).toEqual([])
+
+    await expectAccessible(wrapper)
   })
 
   it('says so when none match, and shows no-access on a 403', async () => {

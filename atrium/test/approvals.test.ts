@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import PaymentPage from '../src/pages/payments/[payment].vue'
-import { clearAtriumData, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, settle, type PackageCall, type PackageReply } from '@refactor-circus/atrium/testing'
+import { clearAtriumData, expectAccessible, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, settle, type PackageCall, type PackageReply } from '@refactor-circus/atrium/testing'
 import { APPROVAL_ID, PAYMENT_ID, approvalProblem, approvalRequired, capturedPayment, page, payment, requests, screenPayload } from './data'
 
 /*
@@ -90,6 +90,9 @@ describe('an approval_required answer', () => {
     expect(dialog().find('[data-testid="box-office-approval-destination"]').text()).toBe('We sent a code to j***@example.com.')
     expect(dialog().find('[data-testid="box-office-approval-expiry"]').text()).toContain('2026')
     expect(dialog().find('label').text()).toContain('Approval code')
+
+    // The page behind the open dialog is hidden from assistive technology.
+    await expectAccessible(body().find('[role="dialog"]'))
   })
 
   it('names the method when Guardian gives no destination', async () => {
@@ -115,6 +118,8 @@ describe('an approval_required answer', () => {
     expect(dialog().exists()).toBe(false)
     expect(requests(calls, 'GET', '/payments/{payment}')).toHaveLength(2)
     expect(wrapper.find('[data-testid="box-office-notice"]').text()).toBe('$125.00 captured.')
+
+    await expectAccessible(wrapper)
   })
 
   it('sends approval_id and resend: true for a new code, and says one is on its way', async () => {
@@ -159,6 +164,8 @@ describe('an approval_required answer', () => {
     expect(dialog().exists()).toBe(false)
     expect(requests(calls, 'POST', '/payments/{payment}/captures')).toHaveLength(1)
     expect(wrapper.find('[data-testid="box-office-notice"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('makes a new Idempotency-Key for the next write', async () => {
@@ -172,5 +179,7 @@ describe('an approval_required answer', () => {
 
     expect(requests(again, 'POST', '/payments/{payment}/captures')[0]!.headers.get('Idempotency-Key'))
       .not.toBe(requests(calls, 'POST', '/payments/{payment}/captures')[0]!.headers.get('Idempotency-Key'))
+
+    await expectAccessible(wrapper)
   })
 })

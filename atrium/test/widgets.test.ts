@@ -5,7 +5,7 @@ import BoxOfficeAwaitingCapture from '../src/components/BoxOfficeAwaitingCapture
 import BoxOfficeFollowUpsAttention from '../src/components/BoxOfficeFollowUpsAttention.vue'
 import BoxOfficeWebhookFailures from '../src/components/BoxOfficeWebhookFailures.vue'
 import { useAtrium } from '@refactor-circus/atrium'
-import { mockPackageApi, mountIntegration, reply, resetPackageApis, settle, withSetup, type PackageCall, type PackageRoutes } from '@refactor-circus/atrium/testing'
+import { expectAccessible, mockPackageApi, mountIntegration, reply, resetPackageApis, settle, type PackageCall, type PackageRoutes, withSetup } from '@refactor-circus/atrium/testing'
 import { PAYMENT_ID, followUp, gatewayEvent, page, payment, requests } from './data'
 
 /*
@@ -80,6 +80,8 @@ describe('box-office.awaiting-capture', () => {
     expect(items[0]!.text()).toContain('ORDER-1001')
     expect(items[0]!.text()).toContain('$125.00')
     expect(items[0]!.find('a').attributes('href')).toBe(`/box-office/payments/${PAYMENT_ID}`)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows no more than five links', async () => {
@@ -87,6 +89,8 @@ describe('box-office.awaiting-capture', () => {
     const wrapper = await mountDashboard()
 
     expect(wrapper.find('[data-testid="box-office-awaiting-capture"]').findAll('[data-testid="box-office-widget-item"]')).toHaveLength(5)
+
+    await expectAccessible(wrapper)
   })
 
   it('says so when none await capture', async () => {
@@ -94,6 +98,8 @@ describe('box-office.awaiting-capture', () => {
     const wrapper = await mountDashboard()
 
     expect(wrapper.find('[data-testid="box-office-awaiting-capture"] [data-testid="box-office-widget-empty"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -110,6 +116,8 @@ describe('box-office.webhook-failures', () => {
     const item = widget.find('[data-testid="box-office-widget-item"]')
     expect(item.text()).toContain('AUTHORISATION · adyen')
     expect(item.find('a').attributes('href')).toBe('/box-office/gateway-events?status=failed&category=payment&gateway=adyen')
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -127,6 +135,8 @@ describe('box-office.follow-ups-attention', () => {
     expect(item.text()).toContain(`erp-invoice · ${PAYMENT_ID}`)
     expect(item.text()).toContain('Outcome unknown')
     expect(item.find('a').attributes('href')).toBe(`/box-office/payments/${PAYMENT_ID}`)
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -138,6 +148,8 @@ describe('failures', () => {
     expect(wrapper.findAll('[data-testid="box-office-widget-total"]')).toHaveLength(0)
     expect(wrapper.text()).not.toContain('failed to load')
     expect(wrapper.text().match(/No access/g)).toHaveLength(3)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the error card on each widget when its list fails', async () => {
@@ -146,5 +158,7 @@ describe('failures', () => {
 
     expect(wrapper.findAll('[data-testid="box-office-widget-item"]')).toHaveLength(0)
     expect(wrapper.text().match(/failed to load/g)).toHaveLength(3)
+
+    await expectAccessible(wrapper)
   })
 })

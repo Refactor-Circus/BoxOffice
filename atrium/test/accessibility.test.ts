@@ -6,16 +6,16 @@ import MethodsPage from '../src/pages/methods.vue'
 import RecoveriesPage from '../src/pages/recoveries.vue'
 import PaymentPage from '../src/pages/payments/[payment].vue'
 import PaymentsPage from '../src/pages/payments/index.vue'
-import { clearAtriumData, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, settle } from '@refactor-circus/atrium/testing'
+import { clearAtriumData, expectAccessible, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, settle } from '@refactor-circus/atrium/testing'
 import { PAYMENT_ID, approvalRequired, capturedPayment, followUp, gatewayEvent, method, page, payment, paymentEvent, recovery, screenPayload } from './data'
 
 /*
- * WCAG 2.2 AA on every BoxOffice page and the approval dialog (AC 25): each
- * form control has a visible label (1.3.1, 3.3.2, 4.1.2); each icon-only
- * button or link has an accessible name (4.1.2); required fields are marked
- * and said to be (3.3.2); statuses are badge text, not colour alone
- * (1.4.1); and results and errors are announced through `role="status"` /
- * `role="alert"` regions (4.1.3).
+ * WCAG 2.2 AA on every BoxOffice page and the approval dialog (AC 25):
+ * axe-core passes (expectAccessible: labels, names, ARIA and the rest of its
+ * WCAG rules); and what axe cannot judge: the dialog is named for the
+ * approval, required fields are marked and said to be (3.3.2), statuses are
+ * badge text, not colour alone (1.4.1), and results and errors are
+ * announced through `role="status"` / `role="alert"` regions (4.1.3).
  */
 
 const { api } = vi.hoisted(() => ({
@@ -78,10 +78,6 @@ function accessibleName(element: Element): string {
   return (element.closest('label')?.textContent ?? '').trim()
 }
 
-// Reka UI's `data-hidden` inputs mirror a control's value for native form
-// submission, out of the tab order; the visible control is checked instead.
-const CONTROLS = 'input:not([type="hidden"]):not([data-hidden]), textarea, [role="combobox"], [role="checkbox"], [role="radio"]'
-
 const pages: [string, unknown, string][] = [
   ['payments', PaymentsPage, '/box-office/payments'],
   ['payment', PaymentPage, `/box-office/payments/${PAYMENT_ID}`],
@@ -98,30 +94,11 @@ async function mountPage(component: unknown, path: string): Promise<VueWrapper> 
   return mounted
 }
 
-function unlabelled(root: Element): string[] {
-  return [...root.querySelectorAll(CONTROLS)]
-    .filter(control => accessibleName(control) === '')
-    .map(control => control.outerHTML.slice(0, 160))
-}
-
-function unnamed(root: Element): string[] {
-  return [...root.querySelectorAll('button, a')]
-    .filter(control => !control.matches('[role="checkbox"], [role="radio"], [role="combobox"]'))
-    .filter(control => (control.textContent ?? '').trim() === '' && accessibleName(control) === '')
-    .map(control => control.outerHTML.slice(0, 160))
-}
-
 describe.each(pages)('the %s page', (_, component, path) => {
-  it('labels every form control', async () => {
+  it('passes axe at WCAG 2.2 AA: labelled controls, named buttons and links, valid ARIA', async () => {
     const wrapper = await mountPage(component, path)
 
-    expect(unlabelled(wrapper.element)).toEqual([])
-  })
-
-  it('names every icon-only button and link', async () => {
-    const wrapper = await mountPage(component, path)
-
-    expect(unnamed(wrapper.element)).toEqual([])
+    await expectAccessible(wrapper)
   })
 
   it('gives every status badge its meaning in text', async () => {
@@ -173,8 +150,7 @@ describe('the approval dialog', () => {
 
     expect(dialog.exists()).toBe(true)
     expect(accessibleName(dialog.element)).toContain('Capture $125.00 of ORDER-1001')
-    expect(unlabelled(dialog.element)).toEqual([])
-    expect(unnamed(dialog.element)).toEqual([])
+    await expectAccessible(dialog)
     expect(dialog.text()).toContain('Fields marked * are required.')
     expect(dialog.find('label').classes().some(name => name.startsWith("after:content-['*']"))).toBe(true)
     expect(dialog.find('[data-testid="box-office-approval-code"]').attributes('required')).toBeDefined()

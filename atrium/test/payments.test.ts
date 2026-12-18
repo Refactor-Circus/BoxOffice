@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
 import PaymentsPage from '../src/pages/payments/index.vue'
-import { chooseOption, clearAtriumData, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, settle, tableRows, useRouter, type PackageCall, type PackageRoutes } from '@refactor-circus/atrium/testing'
+import { chooseOption, clearAtriumData, expectAccessible, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, settle, tableRows, type PackageCall, type PackageRoutes, useRouter } from '@refactor-circus/atrium/testing'
 import { PAYMENT_ID, page, payment, requests, screenPayload } from './data'
 
 /*
@@ -56,6 +56,8 @@ describe('the payments list', () => {
     expect(cells[3]).toBe('order')
     expect(cells[4]).toContain('2026')
     expect(rows[0]!.find('[data-testid="box-office-payment-link"]').attributes('href')).toBe(`/box-office/payments/${PAYMENT_ID}`)
+
+    await expectAccessible(wrapper)
   })
 
   it('sends the status and payable-type filters, and keeps them in the query', async () => {
@@ -69,6 +71,8 @@ describe('the payments list', () => {
 
     expect(requests(calls, 'GET', '/payments').at(-1)!.query).toEqual({ per_page: '25', status: 'requires_capture', payable_type: 'order' })
     expect(useRouter().currentRoute.value.query).toEqual({ status: 'requires_capture', payable_type: 'order' })
+
+    await expectAccessible(wrapper)
   })
 
   it('reads the filters from the query', async () => {
@@ -89,6 +93,8 @@ describe('the payments list', () => {
     await settle()
 
     expect(requests(calls, 'GET', '/payments').at(-1)!.query).toEqual({ per_page: '25', page: '2' })
+
+    await expectAccessible(wrapper)
   })
 
   it('says so when no payment matches', async () => {
@@ -97,6 +103,8 @@ describe('the payments list', () => {
 
     expect(wrapper.find('[data-testid="box-office-no-payments"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="box-office-pagination"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice on a 403', async () => {
@@ -106,6 +114,8 @@ describe('the payments list', () => {
     expect(wrapper.text()).toContain('No access')
     expect(wrapper.find('[data-testid="box-office-payments-table"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="box-office-filters"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows an error with retry on any other failure', async () => {
@@ -121,5 +131,7 @@ describe('the payments list', () => {
 
     expect(requests(calls, 'GET', '/payments')).toHaveLength(2)
     expect(tableRows(wrapper, 'box-office-payments-table')).toHaveLength(1)
+
+    await expectAccessible(wrapper)
   })
 })

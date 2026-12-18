@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
 import GatewayEventsPage from '../src/pages/gateway-events.vue'
-import { chooseOption, clearAtriumData, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, settle, tableRows, useRouter, type PackageCall, type PackageRoutes } from '@refactor-circus/atrium/testing'
+import { chooseOption, clearAtriumData, expectAccessible, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, settle, tableRows, type PackageCall, type PackageRoutes, useRouter } from '@refactor-circus/atrium/testing'
 import { EVENT_ID, gatewayEvent, page, requests, screenPayload } from './data'
 
 /*
@@ -52,6 +52,8 @@ describe('the webhook inbox', () => {
     expect(cells[2]).toBe('adyen')
     expect(cells[3]).toContain('AUTHORISATION')
     expect(cells[4]).toContain('2026')
+
+    await expectAccessible(wrapper)
   })
 
   it('filters by status, category and gateway', async () => {
@@ -65,6 +67,8 @@ describe('the webhook inbox', () => {
     await settle()
 
     expect(requests(calls, 'GET', '/gateway-events').at(-1)!.query).toEqual({ per_page: '25', status: 'failed', category: 'refund', gateway: 'adyen' })
+
+    await expectAccessible(wrapper)
   })
 
   it('opens filtered from the query, as the webhook failures widget links to it', async () => {
@@ -82,6 +86,8 @@ describe('the webhook inbox', () => {
     await settle()
 
     expect(requests(calls, 'GET', '/gateway-events').at(-1)!.query).toEqual({ per_page: '25', page: '2' })
+
+    await expectAccessible(wrapper)
   })
 
   it('says so when no event matches, and shows no-access on a 403', async () => {
@@ -110,6 +116,8 @@ describe('replay', () => {
     expect(replay[0]!.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/)
     expect(wrapper.find('[role="status"] [data-testid="box-office-notice"]').text()).toBe('AUTHORISATION replayed: Processed.')
     expect(requests(calls, 'GET', '/gateway-events')).toHaveLength(2)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows why a replay was refused in an alert', async () => {
@@ -120,6 +128,8 @@ describe('replay', () => {
     await settle()
 
     expect(wrapper.find('[data-testid="box-office-alert-region"]').text()).toContain('The event could not be processed.')
+
+    await expectAccessible(wrapper)
   })
 
   it('offers no replay for an event that processed', async () => {
@@ -127,5 +137,7 @@ describe('replay', () => {
     const wrapper = await mountPage()
 
     expect(wrapper.find('[data-testid="box-office-event-replay"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 })

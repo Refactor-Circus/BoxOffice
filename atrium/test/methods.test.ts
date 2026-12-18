@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import MethodsPage from '../src/pages/methods.vue'
-import { clearAtriumData, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, settle, tableRows, useRouter, type PackageCall, type PackageRoutes } from '@refactor-circus/atrium/testing'
+import { clearAtriumData, expectAccessible, findInput, mockAtriumApi, mockPackageApi, mountIntegration, reply, resetPackageApis, settle, tableRows, type PackageCall, type PackageRoutes, useRouter } from '@refactor-circus/atrium/testing'
 import { APPROVAL_ID, METHOD_ID, approvalRequired, method, page, requests, screenPayload } from './data'
 
 /*
@@ -56,6 +56,8 @@ describe('the payment methods', () => {
 
     const cells = tableRows(wrapper, 'box-office-methods-table')[0]!.findAll('td').map(cell => cell.text())
     expect(cells.slice(0, 5)).toEqual(['visa', '4242', '03/2030', 'card', 'Active'])
+
+    await expectAccessible(wrapper)
   })
 
   it('marks a disabled method in words', async () => {
@@ -63,6 +65,8 @@ describe('the payment methods', () => {
     const wrapper = await mountPage()
 
     expect(tableRows(wrapper, 'box-office-methods-table')[0]!.find('[data-testid="box-office-status"]').text()).toBe('Disabled')
+
+    await expectAccessible(wrapper)
   })
 
   it('lists another payer\'s methods from the payer form', async () => {
@@ -79,6 +83,8 @@ describe('the payment methods', () => {
 
     expect(requests(calls, 'GET', '/methods').at(-1)!.query).toEqual({ per_page: '25', payer_type: 'user', payer_id: '42' })
     expect(wrapper.find('[data-testid="box-office-methods-showing"]').text()).toBe('Showing the payment methods of user 42.')
+
+    await expectAccessible(wrapper)
   })
 
   it('shows the no-access notice when another payer\'s methods are refused', async () => {
@@ -92,6 +98,8 @@ describe('the payment methods', () => {
 
     expect(wrapper.text()).toContain('No access')
     expect(wrapper.find('[data-testid="box-office-methods-table"]').exists()).toBe(false)
+
+    await expectAccessible(wrapper)
   })
 
   it('says so when there are none', async () => {
@@ -99,6 +107,8 @@ describe('the payment methods', () => {
     const wrapper = await mountPage()
 
     expect(wrapper.find('[data-testid="box-office-no-methods"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 
   it('shows an error with retry when the list fails', async () => {
@@ -106,6 +116,8 @@ describe('the payment methods', () => {
     const wrapper = await mountPage()
 
     expect(wrapper.find('[data-testid="box-office-retry"]').exists()).toBe(true)
+
+    await expectAccessible(wrapper)
   })
 })
 
@@ -124,6 +136,8 @@ describe('removing a method', () => {
     expect(removal[0]!.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/)
     expect(requests(calls, 'GET', '/methods')).toHaveLength(2)
     expect(wrapper.find('[data-testid="box-office-notice"]').text()).toBe('visa •••• 4242 removed.')
+
+    await expectAccessible(wrapper)
   })
 
   it('names the method on its Remove button', async () => {
@@ -131,6 +145,8 @@ describe('removing a method', () => {
     const wrapper = await mountPage()
 
     expect(wrapper.find('[data-testid="box-office-method-remove"]').attributes('aria-label')).toBe('Remove visa •••• 4242')
+
+    await expectAccessible(wrapper)
   })
 
   it('removes nothing when the confirmation is refused', async () => {
@@ -142,6 +158,8 @@ describe('removing a method', () => {
     await settle()
 
     expect(requests(calls, 'DELETE', '/methods/{method}')).toHaveLength(0)
+
+    await expectAccessible(wrapper)
   })
 
   it('goes through the approval: the same key with approval_id and approval_code', async () => {
@@ -165,5 +183,7 @@ describe('removing a method', () => {
     expect(removal[1]!.body).toEqual({ approval_id: APPROVAL_ID, approval_code: '654321' })
     expect(removal[1]!.headers.get('Idempotency-Key')).toBe(removal[0]!.headers.get('Idempotency-Key'))
     expect(wrapper.find('[data-testid="box-office-notice"]').text()).toBe('visa •••• 4242 removed.')
+
+    await expectAccessible(wrapper)
   })
 })
