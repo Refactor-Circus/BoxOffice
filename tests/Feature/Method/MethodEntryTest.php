@@ -9,7 +9,9 @@ use Illuminate\Support\Str;
 use RefactorCircus\BoxOffice\Domains\Gateway\Data\SetupRequest;
 use RefactorCircus\BoxOffice\Domains\Method\Models\MethodModel;
 use RefactorCircus\BoxOffice\Domains\Method\Models\MethodSetupModel;
+use RefactorCircus\BoxOffice\Domains\Payment\Data\CreatePaymentData;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
+use RefactorCircus\BoxOffice\Support\Rules\ProhibitsCardData;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\BoxOffice\Tests\Fixtures\Methods\Methods;
 use RefactorCircus\BoxOffice\Tests\Fixtures\Payables\Payments;
@@ -208,4 +210,18 @@ describe('with raw entry on', function (): void {
         expect(Event::dispatchedEvents())->not->toBeEmpty()
             ->and(PaymentModel::query()->sole()->method_type)->toBe('bank_account');
     });
+});
+
+it('refuses raw bank numbers in a payment payload', function (): void {
+    config()->set('box-office.methods.bank_account.raw_entry', true);
+
+    $rule = new ProhibitsCardData(bankAccounts: true);
+    $errors = [];
+    $rule->validate('payment_method', ['gateway_payload' => ['account_number' => '123456789']], function (string $message) use (&$errors): void {
+        $errors[] = $message;
+    });
+
+    expect(CreatePaymentData::rules()['payment_method'])
+        ->toContainEqual(new ProhibitsCardData(bankAccounts: true))
+        ->and($errors)->not->toBeEmpty();
 });

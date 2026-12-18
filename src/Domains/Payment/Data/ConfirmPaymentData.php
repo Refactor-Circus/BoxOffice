@@ -27,7 +27,7 @@ final readonly class ConfirmPaymentData extends Data
     public static function rules(): array
     {
         return [
-            'payload' => ['required', 'array', new ProhibitsCardData],
+            'payload' => ['required', 'array', new ProhibitsCardData(bankAccounts: true)],
         ] + ProhibitsCardData::topLevel();
     }
 }

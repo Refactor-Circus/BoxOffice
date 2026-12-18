@@ -54,7 +54,7 @@ final readonly class CreatePaymentData extends Data
     public static function rules(?string $payableType = null): array
     {
         return PaymentInputRules::payable($payableType) + [
-            'payment_method' => ['required', 'array', new ProhibitsCardData],
+            'payment_method' => ['required', 'array', new ProhibitsCardData(bankAccounts: true)],
             'payment_method.stored' => ['required_without:payment_method.gateway_payload', 'prohibits:payment_method.gateway_payload', 'string', 'max:64'],
             'payment_method.gateway_payload' => ['required_without:payment_method.stored', 'array'],
             'capture_method' => ['sometimes', 'nullable', Rule::enum(CaptureMethod::class)],

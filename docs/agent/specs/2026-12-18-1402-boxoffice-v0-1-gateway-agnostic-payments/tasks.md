@@ -45,7 +45,7 @@ criteria: 13 (bank raw entry), 33, 34, 35, 36, 37, 38
 
 - [x] 5.1 Write tests: setup 201/202, 3DS confirm, dedupe by fingerprint and token hash, prohibited card keys, raw bank entry off/on with ABA checksum, removal guard, token disable and 503 on gateway failure, never re-save a disabled token, consent rows, token events (update, disable, unmatched → requires_reconciliation), CardExpiry and RoutingNumber units
 - [x] 5.2 Implement SetupMethod/ConfirmMethodSetup/RecordMethodSetupResult/DeleteMethod/ApplyTokenEvent actions, MethodRemovalGuard, CardExpiry, RoutingNumber, HTTP and resources
-- [ ] 5.3 Run composer test:unit; all green
+- [x] 5.3 Run composer test:unit; all green
 
 ## Group 6: Capture, void, refund and disputes
 depends on: 4
@@ -54,7 +54,7 @@ criteria: 28, 29, 30, 31, 32
 
 - [x] 6.1 Write tests: full/partial/multiple captures, over-capture, final, external captures; void states and CancelAuthorizer; refunds partial/multiple/over-refund/unknown/external; disputes open/update/close and amounts; operation_not_supported
 - [x] 6.2 Implement the actions, events, Data, HTTP
-- [ ] 6.3 Run composer test:unit; all green
+- [x] 6.3 Run composer test:unit; all green
 
 ## Group 7: Webhooks
 depends on: 5, 6

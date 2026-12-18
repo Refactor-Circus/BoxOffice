@@ -273,3 +273,8 @@ One section per task group: what was built, decisions taken (delegated; "decided
 - **Encryption rotate (8)**: include `method_setups.encrypted_context`.
 - **MCP (9)**: `delete-payment-method-tool` → `DeleteMethodAction::execute(MethodModel): MethodModel` (throws `ValidationException` under `method` or `GatewayUnavailableException`); `list-payment-methods-tool` → `ListMethodsAction::execute(ListMethodsData, Payer)`; resources `MethodResource`/`MethodSetupResource` have `schema()`.
 - **Docs (10)**: README should say encrypted card fields and raw bank entry are opt-in (SAQ A-EP / privacy scope), `method_declined`, the `bank_account` request shape, and that Adyen's raw ACH mapping is untested against a real account.
+
+## Orchestrator after groups 5 and 6
+
+- Payment payloads (`CreatePaymentData`, `ConfirmPaymentData`) now use `ProhibitsCardData(bankAccounts: true)`, as Group 5 recommended: raw bank numbers enter only through method setup with raw entry on. Test in `tests/Feature/Method/MethodEntryTest.php`.
+- Suite after wave: 593 tests green.
