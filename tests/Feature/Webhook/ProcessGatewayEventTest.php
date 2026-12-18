@@ -6,7 +6,6 @@ use Illuminate\Support\Facades\Queue;
 use RefactorCircus\BoxOffice\Domains\Gateway\Data\GatewayResult;
 use RefactorCircus\BoxOffice\Domains\Gateway\Data\MethodSummary;
 use RefactorCircus\BoxOffice\Domains\Gateway\Data\OperationResult;
-use RefactorCircus\BoxOffice\Domains\Gateway\Drivers\Fake\FakeWebhookBuilder;
 use RefactorCircus\BoxOffice\Domains\Method\Enums\SetupStatus;
 use RefactorCircus\BoxOffice\Domains\Method\Models\MethodModel;
 use RefactorCircus\BoxOffice\Domains\Method\Models\MethodSetupModel;
@@ -18,7 +17,6 @@ use RefactorCircus\BoxOffice\Domains\Payment\Enums\PaymentStatus;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\RefundStatus;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\CaptureModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\DisputeModel;
-use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\RefundModel;
 use RefactorCircus\BoxOffice\Domains\Webhook\Actions\ProcessGatewayEventAction;
 use RefactorCircus\BoxOffice\Domains\Webhook\Actions\ReconcileUnmatchedTokenEventsAction;
@@ -102,19 +100,25 @@ describe('payments', function (): void {
             ->error_code->toBe('reference_mismatch');
     });
 
-    it('refuses an amount, currency or merchant account that differs from the payment', function (Closure $webhook, string $code): void {
+    it('refuses an amount, currency or merchant account that differs from the payment', function (string $differs, string $code): void {
         $payment = Webhooks::processing($this->gateway, $this->payer);
 
-        Webhooks::post($webhook($payment))->assertOk();
+        $webhook = match ($differs) {
+            'amount' => BoxOffice::fakeWebhook()->paymentAuthorised($payment->merchant_reference, Money::of($payment->amount_minor + 1, 'USD')),
+            'currency' => BoxOffice::fakeWebhook()->paymentAuthorised($payment->merchant_reference, Money::of($payment->amount_minor, 'EUR')),
+            default => BoxOffice::fakeWebhook()->account('OtherMerchant')->paymentAuthorised($payment->merchant_reference, $payment->money()),
+        };
+
+        Webhooks::post($webhook)->assertOk();
 
         expect(Webhooks::latest())
             ->status->toBe(EventStatus::Mismatch)
             ->error_code->toBe($code)
             ->and($payment->refresh()->status)->toBe(PaymentStatus::Processing);
     })->with([
-        'amount' => [fn (): Closure => fn (PaymentModel $payment): FakeWebhookBuilder => BoxOffice::fakeWebhook()->paymentAuthorised($payment->merchant_reference, Money::of($payment->amount_minor + 1, 'USD')), 'amount_mismatch'],
-        'currency' => [fn (): Closure => fn (PaymentModel $payment): FakeWebhookBuilder => BoxOffice::fakeWebhook()->paymentAuthorised($payment->merchant_reference, Money::of($payment->amount_minor, 'EUR')), 'currency_mismatch'],
-        'merchant' => [fn (): Closure => fn (PaymentModel $payment): FakeWebhookBuilder => BoxOffice::fakeWebhook()->account('OtherMerchant')->paymentAuthorised($payment->merchant_reference, $payment->money()), 'merchant_mismatch'],
+        'amount' => ['amount', 'amount_mismatch'],
+        'currency' => ['currency', 'currency_mismatch'],
+        'merchant' => ['merchant', 'merchant_mismatch'],
     ]);
 
     it('holds a notification for a payment it does not know as unmatched', function (): void {

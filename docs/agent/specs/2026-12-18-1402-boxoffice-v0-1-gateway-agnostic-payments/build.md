@@ -347,3 +347,8 @@ One section per task group: what was built, decisions taken (delegated; "decided
 ### For Group 10
 
 - Document the 13 tools (names above; writes need `idempotency_key`, take `approval_id`/`approval_code`/`approval_assertion`/`approval_method`/`resend`, register only with `box-office.mcp.writes.enabled` and a capable default gateway; Keen adds `list-box-office-history-tool`), the approval keys `box-office.payment.create`, `box-office.payment.capture`, `box-office.payment.cancel`, `box-office.refund.create`, `box-office.method.delete` and their triggers, the HTTP `403 approval_required` (`application/problem+json`, `urn:guardian:problem:*`) and approve-then-retry with the same `Idempotency-Key`, and config `mcp.web.*`, `mcp.local.*`, `mcp.writes.enabled`, `guardian.enabled`, `guardian.refund_threshold`, `audit.enabled`, `cortex`. OpenAPI: 403/410/422/429 approval problems on the five gated routes, and the approval fields in their request bodies. History: `GET /box-office/history` (Keen) and `box-office.audit.view`.
+
+## Orchestrator after groups 7 and 9
+
+- Fixed the webhook mismatch dataset (Pest passed the outer dataset closure unresolved); full suite 670 green, PHPStan, Pint and type coverage clean.
+- Upstream follow-up for Guardian (not changed here): `ConsumeApprovalAction` runs the approved work inside its own database transaction on the default connection, so a gated BoxOffice gateway call runs inside a transaction. If the work throws after the gateway was reached, BoxOffice rows roll back while the gateway side stands. Guardian should commit the consumption, then run the work.

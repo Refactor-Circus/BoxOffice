@@ -63,7 +63,7 @@ criteria: 43, 44, 45, 46
 
 - [x] 7.1 Write tests: 503 without secret, 403 bad signature/environment, acknowledgement before processing, raw payload stored encrypted, dedupe, only new ids queued, routing per category, out-of-order and duplicate, mismatch, unmatched, unsupported, idempotent re-processing, replay command and route, prune
 - [x] 7.2 Implement RecordGatewayEvents/ProcessGatewayEvent/ReplayGatewayEvent/PruneGatewayEvents actions, ProcessGatewayEventJob, webhook controller and routes, gateway-events read routes
-- [ ] 7.3 Run composer test:unit; all green
+- [x] 7.3 Run composer test:unit; all green
 
 ## Group 8: Follow-ups, recovery and console
 depends on: 7
@@ -81,7 +81,7 @@ criteria: 60, 61, 62, 63, 66
 
 - [x] 9.1 Write tests: read tools, write tools with idempotency_key, approval_required structured result and approve-then-run, HTTP 403 approval_required for gated cases, refund threshold, guardian disabled, writes disabled, capability hiding, parity with routes, audit exclusions and history authorization
 - [x] 9.2 Implement server, tools, MCP requests, approval definitions and gate, audit wiring
-- [ ] 9.3 Run composer test:unit; all green
+- [x] 9.3 Run composer test:unit; all green
 
 ## Group 10: OpenAPI, docs and architecture rules
 depends on: 8, 9
