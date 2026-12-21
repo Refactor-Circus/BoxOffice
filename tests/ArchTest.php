@@ -155,7 +155,7 @@ function boxOfficeSourceFiles(): array
 
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname(__DIR__).'/src', FilesystemIterator::SKIP_DOTS)) as $file) {
         if ($file instanceof SplFileInfo && str_ends_with($file->getPathname(), '.php')) {
-            $files[] = $file->getPathname();
+            $files[] = str_replace('\\', '/', $file->getPathname());
         }
     }
 
