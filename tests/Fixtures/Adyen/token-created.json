@@ -1,0 +1,13 @@
+{
+  "createdAt": "2026-12-18T10:00:00+01:00",
+  "environment": "test",
+  "eventId": "QBQQ9DLNRHHKGK38",
+  "type": "recurring.token.created",
+  "data": {
+    "merchantAccount": "TestMerchant",
+    "shopperReference": "cus_01conformance",
+    "storedPaymentMethodId": "M5N7TQ4TG5PFWR50",
+    "type": "visa",
+    "operation": "created"
+  }
+}

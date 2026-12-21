@@ -1,0 +1,13 @@
+{
+  "key": "box-office",
+  "shared_api": "2.0",
+  "root": "../../atrium",
+  "inputs": [
+    "src",
+    "../client/src",
+    "package.json",
+    "vite.config.ts",
+    "pnpm-lock.yaml"
+  ],
+  "hash": "7a7de4a6f4df37536fe7db1f41a39a04357c93f3b17f356dbc89ecb966a8a98f"
+}

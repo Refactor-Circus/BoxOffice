@@ -1,0 +1,14 @@
+id: 2026-12-18-1402-boxoffice-v0-1-gateway-agnostic-payments
+title: 'BoxOffice v0.1 gateway-agnostic payments'
+status: done
+approval: decided during build, pending owner review (spec review delegated by the caller)
+created: '2026-12-18 14:02'
+source:
+  draft: <host-app>/docs/agent/product/parity/new-packages/payments/
+  draft_revision: 2
+depends_on_specs:
+  - ../Guardian--2026-12-18-1224-action-approvals/docs/agent/specs/2026-12-18-1224-action-approvals/
+standards:
+  refactor-circus/standards:
+    version: dev-main
+    reference: d295e8d37ff0

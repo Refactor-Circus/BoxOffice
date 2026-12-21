@@ -1,0 +1,10 @@
+{
+  "resultCode": "RedirectShopper",
+  "action": {
+    "paymentMethodType": "scheme",
+    "url": "https://checkoutshopper-test.adyen.com/checkoutshopper/threeDS/redirect?MD=M2RzI...",
+    "method": "GET",
+    "type": "redirect"
+  },
+  "merchantReference": "pay_01conformance"
+}

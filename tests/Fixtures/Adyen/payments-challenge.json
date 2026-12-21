@@ -1,0 +1,12 @@
+{
+  "resultCode": "ChallengeShopper",
+  "action": {
+    "paymentData": "Ab02b4c0!BQABAgCuZFJrQOjSsl...",
+    "paymentMethodType": "scheme",
+    "subtype": "challenge",
+    "token": "eyJhY3NSZWZlcmVuY2VOdW1iZXIiOiJBRFlFTi1BQ1MtU0lNVUxBVE9SIi...",
+    "type": "threeDS2"
+  },
+  "pspReference": "VJ8TDQJGQ4GXGN82",
+  "merchantReference": "pay_01conformance"
+}

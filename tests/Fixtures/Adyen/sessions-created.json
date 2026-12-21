@@ -1,0 +1,9 @@
+{
+  "amount": { "currency": "USD", "value": 1000 },
+  "expiresAt": "2026-12-18T15:38:59+01:00",
+  "id": "CSD9CAC34EBAE225DD",
+  "merchantAccount": "TestMerchant",
+  "reference": "pay_01conformance",
+  "returnUrl": "https://shop.example/return",
+  "sessionData": "Ab02b4c0!BQABAgBfYI29..."
+}

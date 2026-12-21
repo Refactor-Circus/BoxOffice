@@ -11,7 +11,7 @@ composer.lock
 .vscode
 composer.local.json
 composer.local.lock
-/client/node_modules
+composer.local.overrides.json
 /atrium/node_modules
 
 # ringside generated files
@@ -27,3 +27,5 @@ composer.local.lock
 /docs/agent/specs/**/*.tmp.*
 /docs/agent/specs/*/*body*.md
 /docs/agent/specs/*/replay/
+/client/node_modules
+/atrium/node_modules

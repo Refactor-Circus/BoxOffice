@@ -1,0 +1,8 @@
+{
+  "merchantAccount": "TestMerchant",
+  "paymentPspReference": "QFQTPCQ8HXSKGK82",
+  "reference": "cap_01conformance",
+  "pspReference": "JDD6LKT8MBLZNN84",
+  "status": "received",
+  "amount": { "currency": "USD", "value": 400 }
+}
