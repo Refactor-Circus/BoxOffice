@@ -10,7 +10,6 @@ use RefactorCircus\BoxOffice\Tests\Approvals\ApprovalsTestCase;
 use RefactorCircus\BoxOffice\Tests\TestCase;
 use RefactorCircus\Keystone\Testing\McpTools;
 use RefactorCircus\Keystone\Testing\Parity;
-use RefactorCircus\Standards\Pest\ArchPreset;
 use Workbench\App\Models\User;
 use Workbench\Database\Factories\UserFactory;
 
@@ -20,8 +19,6 @@ uses(TestCase::class)->in('Feature');
 
 // The approval tests boot Guardian beside BoxOffice, with the gate on.
 uses(ApprovalsTestCase::class)->in('Approvals');
-
-ArchPreset::register();
 
 /**
  * A new workbench user, the default payer.

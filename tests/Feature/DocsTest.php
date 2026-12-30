@@ -181,14 +181,14 @@ it('ships the Atrium module and the TypeScript client in v0.1 on the roadmap, ag
         ->toContain('settled_at');
 });
 
-it('lists every migration in the CHANGELOG section to be released as v0.1.0', function (): void {
+it('lists every migration in the v0.1.0 release notes', function (): void {
     $changelog = boxOfficeDoc('CHANGELOG.md');
 
     foreach ((array) glob(dirname(__DIR__, 2).'/database/migrations/*.php') as $migration) {
         expect($changelog)->toContain('`'.basename((string) $migration).'`');
     }
 
-    expect($changelog)->toContain('To be released as v0.1.0');
+    expect($changelog)->toContain('Released as v0.1.0');
 });
 
 it('replaces the Boost skill placeholder', function (): void {
@@ -198,10 +198,11 @@ it('replaces the Boost skill placeholder', function (): void {
         ->not->toContain('replacing this placeholder');
 });
 
-it('keeps CLAUDE.md and AGENTS.md identical, with the ring-master block', function (): void {
+it('keeps CLAUDE.md and AGENTS.md identical, with the workflow rules', function (): void {
     expect(boxOfficeDoc('CLAUDE.md'))->toBe(boxOfficeDoc('AGENTS.md'))
         ->and(boxOfficeDoc('AGENTS.md'))
-        ->toContain('<!-- ring-master:start -->')
+        ->toContain('## Workflow')
+        ->not->toContain('ring-master')
         ->toContain('composer openapi:generate')
         ->not->toContain('client:generate');
 });
