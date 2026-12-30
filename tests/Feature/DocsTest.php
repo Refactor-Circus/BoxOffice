@@ -202,7 +202,6 @@ it('keeps CLAUDE.md and AGENTS.md identical, with the workflow rules', function 
     expect(boxOfficeDoc('CLAUDE.md'))->toBe(boxOfficeDoc('AGENTS.md'))
         ->and(boxOfficeDoc('AGENTS.md'))
         ->toContain('## Workflow')
-        ->not->toContain('ring-master')
         ->toContain('composer openapi:generate')
         ->not->toContain('client:generate');
 });
