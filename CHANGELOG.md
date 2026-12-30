@@ -2,10 +2,6 @@
 
 ## [Unreleased](https://github.com/refactor-circus/box-office/commits/main/compare/v0.1.0...HEAD)
 
-### Changed
-
-- Development no longer uses Ringside, Ring Master or the shared `refactor-circus/standards` package: they are gone from `require-dev`, the Composer repositories and plugins, CI, `.gitignore` and the agent hooks, along with `ring-master.yml`. `AGENTS.md` keeps the workflow rules and points only at this package's own standards in `docs/agent/`.
-
 ## [v0.1.0](https://github.com/refactor-circus/box-office/commits/main/compare/main...v0.1.0) - 2026-12-21
 
 Released as v0.1.0, the first release: gateway-agnostic payments for the Refactor Circus suite.
