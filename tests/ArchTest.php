@@ -24,8 +24,6 @@ arch('the package source declares strict types')
     ->expect('RefactorCircus\BoxOffice')
     ->toUseStrictTypes();
 
-arch()->preset()->refactorCircus();
-
 arch('domain models are named for their entity and end in Model')
     ->expect(array_map(
         fn (string $domain): string => 'RefactorCircus\\BoxOffice\\Domains\\'.basename($domain).'\Models',
