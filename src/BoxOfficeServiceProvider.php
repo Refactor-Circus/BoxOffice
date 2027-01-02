@@ -33,6 +33,7 @@ use RefactorCircus\BoxOffice\Support\Encryption\BlindIndex;
 use RefactorCircus\BoxOffice\Support\Encryption\KeyRing;
 use RefactorCircus\BoxOffice\Support\Problems\Problem;
 use RefactorCircus\Keystone\Authorization\Abilities;
+use RefactorCircus\Keystone\Features\Features;
 use RefactorCircus\Keystone\Packages\Package;
 use RefactorCircus\Keystone\Support\PackageServiceProvider;
 
@@ -69,7 +70,17 @@ class BoxOfficeServiceProvider extends PackageServiceProvider
         return Package::make(self::KEY, __NAMESPACE__)
             ->label('BoxOffice')
             ->server(BoxOfficeServer::class)
-            ->authorization();
+            ->authorization()
+            ->feature('api', config: 'routes.enabled', default: true)
+            ->feature('mcp', config: 'mcp.web.enabled', default: true)
+            ->feature('history.api', config: 'keen.history.routes', default: false, strict: true)
+            ->feature('history.mcp', config: 'keen.history.mcp', default: false, strict: true)
+            ->feature('cortex', config: 'cortex.enabled', default: true, everyone: true)
+            ->feature('webhooks', config: 'webhooks.enabled', default: false, everyone: true, strict: true)
+            ->feature('cards', config: 'methods.card.enabled', default: true)
+            ->feature('bank-accounts', config: 'methods.bank_account.enabled', default: true)
+            ->feature('follow-up-status', config: 'follow_ups.status.enabled', default: false, everyone: true, strict: true)
+            ->feature('mcp-writes', config: 'mcp.writes.enabled', default: false, strict: true);
     }
 
     /**
@@ -151,7 +162,8 @@ class BoxOfficeServiceProvider extends PackageServiceProvider
      * is false: `dispatch-pending` every five minutes without overlapping,
      * the idempotency prune hourly, the webhook payload prune daily, and the
      * follow-up status checks every five minutes while
-     * `box-office.follow_ups.status.enabled` is true. Read when the
+     * `box-office.follow_ups.status.enabled` is true (with Pennant they are
+     * always scheduled, and do nothing while the flag is off). Read when the
      * scheduler resolves, so the host's config applies.
      */
     private function registerSchedule(): void
@@ -167,7 +179,7 @@ class BoxOfficeServiceProvider extends PackageServiceProvider
             $schedule->command(PruneIdempotencyKeysCommand::class)->hourly();
             $schedule->command(PruneWebhooksCommand::class)->daily();
 
-            if ($config->get('box-office.follow_ups.status.enabled') === true) {
+            if ($app->make(Features::class)->registers('box-office.follow-up-status')) {
                 $schedule->job(new CheckFollowUpStatusJob)->everyFiveMinutes()->name('box-office:follow-ups:check-status')->withoutOverlapping();
             }
         });

@@ -11,6 +11,7 @@ use RefactorCircus\BoxOffice\Domains\FollowUp\Actions\CheckFollowUpStatusAction;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Enums\FollowUpState;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Enums\Reconciliation;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Models\FollowUpModel;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 use Throwable;
 
 /**
@@ -44,7 +45,7 @@ final class CheckFollowUpStatusJob implements ShouldQueue
 
     public function handle(CheckFollowUpStatusAction $check): void
     {
-        if (config('box-office.follow_ups.status.enabled') !== true) {
+        if (! app(PackageRegistry::class)->get('box-office')->active('follow-up-status')) {
             return;
         }
 

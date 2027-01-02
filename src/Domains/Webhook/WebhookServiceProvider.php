@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace RefactorCircus\BoxOffice\Domains\Webhook;
 
 use Illuminate\Support\Facades\Route;
+use RefactorCircus\Keystone\Features\Features;
 use RefactorCircus\Keystone\Support\ServiceProvider;
 
 /**
@@ -14,7 +15,8 @@ use RefactorCircus\Keystone\Support\ServiceProvider;
  * it, under `box-office.webhooks.prefix` with only
  * `box-office.webhooks.middleware`, because gateways do not sign in: their
  * signatures are checked instead. The webhook routes load only while
- * `box-office.webhooks.enabled` is strictly `true`.
+ * `box-office.webhooks.enabled` is strictly `true`; with Pennant they always
+ * load and answer 404 while the `box-office.webhooks` flag is off.
  */
 class WebhookServiceProvider extends ServiceProvider
 {
@@ -26,7 +28,9 @@ class WebhookServiceProvider extends ServiceProvider
 
     private function loadWebhookRoutes(): void
     {
-        if (config('box-office.webhooks.enabled') !== true || $this->routesAreCached()) {
+        $features = $this->app->make(Features::class);
+
+        if (! $features->registers('box-office.webhooks') || $this->routesAreCached()) {
             return;
         }
 
@@ -34,7 +38,7 @@ class WebhookServiceProvider extends ServiceProvider
         $middleware = config('box-office.webhooks.middleware');
 
         Route::prefix(is_string($prefix) && $prefix !== '' ? $prefix : 'box-office/webhooks')
-            ->middleware(is_array($middleware) ? array_values(array_filter($middleware, is_string(...))) : [])
+            ->middleware($features->guard(is_array($middleware) ? array_filter($middleware, is_string(...)) : [], ['box-office.webhooks']))
             ->name('box-office.webhooks.')
             ->group(__DIR__.'/webhook-routes.php');
     }

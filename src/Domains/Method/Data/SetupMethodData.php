@@ -14,6 +14,7 @@ use RefactorCircus\BoxOffice\Domains\Payment\Support\PaymentInputRules;
 use RefactorCircus\BoxOffice\Support\Currency;
 use RefactorCircus\BoxOffice\Support\Rules\ProhibitsCardData;
 use RefactorCircus\Keystone\Data\Data;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 
 /**
  * Input for SetupMethodAction (`POST methods`): save a payment method
@@ -95,7 +96,7 @@ final readonly class SetupMethodData extends Data
     public static function acceptsRawBankAccounts(): bool
     {
         return config('box-office.methods.bank_account.raw_entry') === true
-            && config('box-office.methods.bank_account.enabled') !== false;
+            && app(PackageRegistry::class)->get('box-office')->active('bank-accounts');
     }
 
     /**

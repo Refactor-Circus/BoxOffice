@@ -23,7 +23,7 @@ php artisan vendor:publish --tag=box-office-migrations
 php artisan migrate
 ```
 
-BoxOffice requires [Keystone](https://github.com/Refactor-Circus/Keystone) `^4.0`, Keen `^4.0` and Guardian `^4.0` (the release with action approvals), and installs them with itself. It does not load its migrations itself: publish them (and Keen's, and Guardian's as Guardian's README says) and `migrate` runs them with your own. Set `box-office.tables` and `box-office.database.connection` before migrating if you want other names or another database.
+BoxOffice requires [Keystone](https://github.com/Refactor-Circus/Keystone) `^4.1`, Keen `^4.1` and Guardian `^4.0` (the release with action approvals), and installs them with itself. It does not load its migrations itself: publish them (and Keen's, and Guardian's as Guardian's README says) and `migrate` runs them with your own. Set `box-office.tables` and `box-office.database.connection` before migrating if you want other names or another database.
 
 The API signs in with Passport by default (`box-office.routes.middleware` is `['api', 'auth:api']`); run Passport's one-time install if your app has not. BoxOffice's jobs run on your queue (`box-office.queue`) and its sweeps on your scheduler (see [Schedule](#schedule)): run a queue worker and `schedule:run` in production.
 
@@ -100,6 +100,25 @@ The switches, and the environment variable each reads:
 | `cortex.enabled` | `BOX_OFFICE_CORTEX_ENABLED` | on |
 
 The defaults are the safe ones: webhooks refuse with 503 until a secret is set, raw bank entry and server-posted card fields are off, a mutating call without an `Idempotency-Key` is refused, and follow-up status polling is off.
+
+## Features
+
+Each of these can be turned on and off. With [Laravel Pennant](https://laravel.com/docs/pennant) installed the flag decides, for everyone or for one user, and the config switch is only its starting value: once Pennant has stored a flag, change the flag and not the config. Without Pennant the config switch decides.
+
+| Flag | Config switch in `config/box-office.php` | Default | What it covers |
+|---|---|---|---|
+| `box-office.api` | `routes.enabled` | on | The JSON API |
+| `box-office.mcp` | `mcp.web.enabled` | on | The web MCP server |
+| `box-office.history.api` | `keen.history.routes` | on | The route that lists this package's history, served through Keen |
+| `box-office.history.mcp` | `keen.history.mcp` | on | The history tool on the MCP server |
+| `box-office.cortex` | `cortex.enabled` | on | Offering the MCP server and its tools to agents, with Cortex installed. One value for everyone |
+| `box-office.webhooks` | `webhooks.enabled` | on | The public gateway webhook routes |
+| `box-office.cards` | `methods.card.enabled` | on | Saving cards |
+| `box-office.bank-accounts` | `methods.bank_account.enabled` | on | Saving bank accounts |
+| `box-office.follow-up-status` | `follow_ups.status.enabled` | off | The scheduled checks of a follow-up's remote status |
+| `box-office.mcp-writes` | `mcp.writes.enabled` | on | The MCP tools that change something |
+
+`Feature::for(null)->activate('box-office.api')` sets a flag for everyone, and `Feature::for($user)->activate(...)` for one user. Pennant's own `database` store keeps what it has already given each user, so there also call `Feature::activateForEveryone('box-office.api')`. With Pennant every route is registered and answers 404 while its flag is off. A flag says whether a feature exists; permissions still decide who may use it. `webhooks` and `follow-up-status` have one value for everyone, because no one is signed in where they are checked: a value set for one user is ignored.
 
 ## Using it
 

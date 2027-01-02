@@ -7,6 +7,7 @@ use Laravel\Mcp\Server\Testing\TestResponse;
 use Laravel\Mcp\Server\Tool;
 use RefactorCircus\BoxOffice\Mcp\BoxOfficeServer;
 use RefactorCircus\BoxOffice\Tests\Approvals\ApprovalsTestCase;
+use RefactorCircus\BoxOffice\Tests\PennantTestCase;
 use RefactorCircus\BoxOffice\Tests\TestCase;
 use RefactorCircus\Keystone\Testing\McpTools;
 use RefactorCircus\Keystone\Testing\Parity;
@@ -16,6 +17,7 @@ use Workbench\Database\Factories\UserFactory;
 // Unit tests stay framework-free (testing/test-layers); Feature tests boot
 // the package.
 uses(TestCase::class)->in('Feature');
+uses(PennantTestCase::class)->in('Pennant');
 
 // The approval tests boot Guardian beside BoxOffice, with the gate on.
 uses(ApprovalsTestCase::class)->in('Approvals');

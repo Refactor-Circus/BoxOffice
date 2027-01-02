@@ -43,8 +43,8 @@ it('requires exactly Guardian 4, Keen 4 and Keystone 4 among the suite packages 
 
     expect(array_keys($suite))->toBe(['refactor-circus/guardian', 'refactor-circus/keen', 'refactor-circus/keystone'])
         ->and($suite['refactor-circus/guardian'])->toBe('^4.0')
-        ->and($suite['refactor-circus/keen'])->toBe('^4.0')
-        ->and($suite['refactor-circus/keystone'])->toBe('^4.0');
+        ->and($suite['refactor-circus/keen'])->toBe('^4.1')
+        ->and($suite['refactor-circus/keystone'])->toBe('^4.1');
 });
 
 it('installs Roster 4 and Impex 4 for development only', function (string $package): void {
@@ -58,9 +58,13 @@ it('names neither Polycart, Spotlight, Atrium, Cortex nor PennantPlus in any dep
         ->not->toHaveKey('refactor-circus/spotlight')
         ->not->toHaveKey('refactor-circus/atrium')
         ->not->toHaveKey('refactor-circus/cortex')
-        ->not->toHaveKey('refactor-circus/pennantplus')
-        ->not->toHaveKey('laravel/pennant');
+        ->not->toHaveKey('refactor-circus/pennantplus');
 })->with(['require', 'require-dev', 'suggest', 'conflict']);
+
+it('installs Pennant for its own tests only', function (): void {
+    expect(boxOfficeComposer('require-dev'))->toHaveKey('laravel/pennant')
+        ->and(boxOfficeComposer('require'))->not->toHaveKey('laravel/pennant');
+});
 
 it('declares its Atrium module in extra.atrium (AC 14)', function (): void {
     expect(boxOfficeComposer('extra'))->toHaveKey('atrium')
