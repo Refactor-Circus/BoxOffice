@@ -8,6 +8,7 @@ use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\JsonSchema\Types\Type;
 use RefactorCircus\BoxOffice\Domains\Gateway\Services\GatewayManager;
 use RefactorCircus\BoxOffice\Support\Approvals\ActionApprovals;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 use Throwable;
 
 /**
@@ -28,7 +29,7 @@ trait WriteTool
      */
     protected function writable(?string $capability = null): bool
     {
-        if (config('box-office.mcp.writes.enabled') !== true) {
+        if (! app(PackageRegistry::class)->get('box-office')->active('mcp-writes')) {
             return false;
         }
 

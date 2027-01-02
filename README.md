@@ -101,6 +101,22 @@ The switches, and the environment variable each reads:
 
 The defaults are the safe ones: webhooks refuse with 503 until a secret is set, raw bank entry and server-posted card fields are off, a mutating call without an `Idempotency-Key` is refused, and follow-up status polling is off.
 
+## Features
+
+Each of these can be turned on and off. With [Laravel Pennant](https://laravel.com/docs/pennant) installed the flag decides, for everyone or for one user, and the config switch is only its starting value: once Pennant has stored a flag, change the flag and not the config. Without Pennant the config switch decides.
+
+| Flag | Config switch in `config/box-office.php` | Default | What it covers |
+|---|---|---|---|
+| `box-office.api` | `routes.enabled` | on | The JSON API |
+| `box-office.mcp` | `mcp.web.enabled` | on | The web MCP server |
+| `box-office.webhooks` | `webhooks.enabled` | on | The public gateway webhook routes |
+| `box-office.cards` | `methods.card.enabled` | on | Saving cards |
+| `box-office.bank-accounts` | `methods.bank_account.enabled` | on | Saving bank accounts |
+| `box-office.follow-up-status` | `follow_ups.status.enabled` | off | The scheduled checks of a follow-up's remote status |
+| `box-office.mcp-writes` | `mcp.writes.enabled` | on | The MCP tools that change something |
+
+`Feature::for(null)->activate('box-office.api')` sets a flag for everyone, and `Feature::for($user)->activate(...)` for one user. Pennant's own `database` store keeps what it has already given each user, so there also call `Feature::activateForEveryone('box-office.api')`. With Pennant every route is registered and answers 404 while its flag is off. A flag says whether a feature exists; permissions still decide who may use it. `webhooks` and `follow-up-status` have one value for everyone, because no one is signed in where they are checked: a value set for one user is ignored.
+
 ## Using it
 
 Register what can be paid for (see [Payables](#payables)), then pay from the browser through the gateway's hosted fields and post the gateway's payload:

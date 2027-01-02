@@ -33,6 +33,7 @@ use RefactorCircus\BoxOffice\Support\PublicId;
 use RefactorCircus\BoxOffice\Support\Rules\ReturnUrl;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use RefactorCircus\Keystone\Packages\PackageRegistry;
 use Throwable;
 
 /**
@@ -164,14 +165,14 @@ final class SetupMethodAction extends Action
      */
     private function assertTypeAccepted(string $type): void
     {
-        $key = match ($type) {
-            MethodType::Card->value => 'card',
-            MethodType::BankAccount->value => 'bank_account',
+        $feature = match ($type) {
+            MethodType::Card->value => 'cards',
+            MethodType::BankAccount->value => 'bank-accounts',
             default => null,
         };
 
-        if ($key !== null && $this->config->get('box-office.methods.'.$key.'.enabled', true) === false) {
-            throw ValidationException::withMessages(['type' => $key === 'card' ? 'Cards are not accepted.' : 'Bank accounts are not accepted.']);
+        if ($feature !== null && ! app(PackageRegistry::class)->get('box-office')->active($feature)) {
+            throw ValidationException::withMessages(['type' => $feature === 'cards' ? 'Cards are not accepted.' : 'Bank accounts are not accepted.']);
         }
     }
 
