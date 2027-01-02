@@ -81,6 +81,7 @@ class BoxOfficeServiceProvider extends PackageServiceProvider
             ->feature('bank-accounts', config: 'methods.bank_account.enabled', default: true)
             ->feature('follow-up-status', config: 'follow_ups.status.enabled', default: false, everyone: true, strict: true)
             ->feature('mcp-writes', config: 'mcp.writes.enabled', default: false, strict: true)
+            ->feature('keen', config: 'audit.enabled', default: true, everyone: true)
             ->feature('spotlight', config: 'spotlight.enabled', default: true);
     }
 

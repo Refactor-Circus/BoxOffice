@@ -680,6 +680,9 @@ return [
     | enabled: On by default (BOX_OFFICE_AUDIT_ENABLED). Off, Keen records
     |          nothing of BoxOffice's and the history route answers 404.
     |
+    | With Laravel Pennant, `audit.enabled` is only the starting value of the
+    | `box-office.keen` flag, which then decides, for everyone.
+    |
     */
 
     'audit' => [
