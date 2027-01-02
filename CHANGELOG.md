@@ -5,6 +5,8 @@
 ### Added
 
 - Every feature can be turned on and off with a [Laravel Pennant](https://laravel.com/docs/pennant) flag, `box-office.{feature}`, starting at its config switch. Without Pennant the config switches decide, as before. See "Features" in the README.
+- Every action fires a failed event, `...FailedActionEvent`, when it throws. The exception still reaches the caller.
+- With Spotlight installed, the events in `box-office.spotlight.events` are tracked for signed-in users, behind the `box-office.spotlight` feature (`BOX_OFFICE_SPOTLIGHT_ENABLED`, on by default).
 
 ### Changed
 

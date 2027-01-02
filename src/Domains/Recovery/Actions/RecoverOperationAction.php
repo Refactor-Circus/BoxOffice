@@ -18,6 +18,7 @@ use RefactorCircus\BoxOffice\Domains\Recovery\Data\RecoveryReport;
 use RefactorCircus\BoxOffice\Domains\Recovery\Enums\RecoveryOutcome;
 use RefactorCircus\BoxOffice\Domains\Recovery\Events\OperationRecoveredActionEvent;
 use RefactorCircus\BoxOffice\Domains\Recovery\Events\OperationRecoveringActionEvent;
+use RefactorCircus\BoxOffice\Domains\Recovery\Events\OperationRecoveringFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Recovery\Exceptions\RecoveryRefusedException;
 use RefactorCircus\BoxOffice\Domains\Recovery\Models\RecoveryModel;
 use RefactorCircus\BoxOffice\Domains\Recovery\Support\GatewayView;
@@ -25,6 +26,7 @@ use RefactorCircus\BoxOffice\Domains\Recovery\Support\RecoveryGuard;
 use RefactorCircus\BoxOffice\Domains\Recovery\Support\RecoveryLog;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Settle a capture or refund stuck `pending` or `unknown` on an operator's
@@ -63,9 +65,17 @@ final class RecoverOperationAction extends Action
      */
     protected function handle(CaptureModel|RefundModel $operation, RecoveryData $data): RecoveryReport
     {
-        OperationRecoveringActionEvent::dispatch($operation->public_id, $data->confirmation(), $data->apply);
+        $announced = [$operation->public_id, $data->confirmation(), $data->apply];
 
-        $report = $this->perform($operation, $data);
+        OperationRecoveringActionEvent::dispatch(...$announced);
+
+        try {
+            $report = $this->perform($operation, $data);
+        } catch (Throwable $exception) {
+            OperationRecoveringFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         OperationRecoveredActionEvent::dispatch($report->recovery);
 

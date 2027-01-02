@@ -13,6 +13,7 @@ use RefactorCircus\BoxOffice\Domains\Method\Enums\SetupStatus;
 use RefactorCircus\BoxOffice\Domains\Method\Enums\TokenEventOutcome;
 use RefactorCircus\BoxOffice\Domains\Method\Events\TokenEventAppliedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Method\Events\TokenEventApplyingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Method\Events\TokenEventApplyingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Method\Models\MethodModel;
 use RefactorCircus\BoxOffice\Domains\Method\Models\MethodSetupModel;
 use RefactorCircus\BoxOffice\Domains\Payer\Models\CustomerModel;
@@ -20,6 +21,7 @@ use RefactorCircus\BoxOffice\Domains\Webhook\Enums\EventCategory;
 use RefactorCircus\BoxOffice\Support\Encryption\BlindIndex;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Apply a token lifecycle notification (AC 38) to the stored methods of the
@@ -52,7 +54,13 @@ final class ApplyTokenEventAction extends Action
     {
         TokenEventApplyingActionEvent::dispatch($gateway, $notification->tokenEvent);
 
-        [$outcome, $methodId] = $this->perform($notification, $gateway);
+        try {
+            [$outcome, $methodId] = $this->perform($notification, $gateway);
+        } catch (Throwable $exception) {
+            TokenEventApplyingFailedActionEvent::dispatch($exception, $gateway, $notification->tokenEvent);
+
+            throw $exception;
+        }
 
         TokenEventAppliedActionEvent::dispatch($gateway, $outcome, $methodId);
 

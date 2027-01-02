@@ -13,6 +13,7 @@ use RefactorCircus\BoxOffice\Domains\FollowUp\Enums\FollowUpState;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Enums\Reconciliation;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Events\PaymentIssuesReportedActionEvent;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Events\PaymentIssuesReportingActionEvent;
+use RefactorCircus\BoxOffice\Domains\FollowUp\Events\PaymentIssuesReportingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Exceptions\PaymentRequiresAttentionException;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Models\FollowUpModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\CaptureStatus;
@@ -25,6 +26,7 @@ use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\RefundModel;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Report what needs an operator (AC 55), each as a
@@ -66,7 +68,13 @@ final class ReportPaymentIssuesAction extends Action
 
         PaymentIssuesReportingActionEvent::dispatch($now);
 
-        $reported = $this->perform($now);
+        try {
+            $reported = $this->perform($now);
+        } catch (Throwable $exception) {
+            PaymentIssuesReportingFailedActionEvent::dispatch($exception, $now);
+
+            throw $exception;
+        }
 
         PaymentIssuesReportedActionEvent::dispatch($reported);
 

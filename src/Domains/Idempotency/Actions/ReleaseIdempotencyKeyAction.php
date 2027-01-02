@@ -6,9 +6,11 @@ namespace RefactorCircus\BoxOffice\Domains\Idempotency\Actions;
 
 use RefactorCircus\BoxOffice\Domains\Idempotency\Events\IdempotencyKeyReleasedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Events\IdempotencyKeyReleasingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Idempotency\Events\IdempotencyKeyReleasingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Models\IdempotencyKeyModel;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Release an idempotency key whose request was refused before it ran (it
@@ -21,7 +23,13 @@ final class ReleaseIdempotencyKeyAction extends Action
     {
         IdempotencyKeyReleasingActionEvent::dispatch($idempotencyKey);
 
-        $this->perform($idempotencyKey);
+        try {
+            $this->perform($idempotencyKey);
+        } catch (Throwable $exception) {
+            IdempotencyKeyReleasingFailedActionEvent::dispatch($exception, $idempotencyKey);
+
+            throw $exception;
+        }
 
         IdempotencyKeyReleasedActionEvent::dispatch($idempotencyKey);
     }

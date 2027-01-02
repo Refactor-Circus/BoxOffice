@@ -13,6 +13,7 @@ use RefactorCircus\BoxOffice\Domains\FollowUp\Data\FollowUpOutcome;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Enums\FollowUpState;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Events\FollowUpDeliveredActionEvent;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Events\FollowUpDeliveringActionEvent;
+use RefactorCircus\BoxOffice\Domains\FollowUp\Events\FollowUpDeliveringFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Models\FollowUpModel;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Services\FollowUps;
 use RefactorCircus\BoxOffice\Support\Tables;
@@ -56,7 +57,13 @@ final class DeliverFollowUpAction extends Action
     {
         FollowUpDeliveringActionEvent::dispatch($followUp->id, $followUp->name);
 
-        $delivered = $this->perform($followUp);
+        try {
+            $delivered = $this->perform($followUp);
+        } catch (Throwable $exception) {
+            FollowUpDeliveringFailedActionEvent::dispatch($exception, $followUp->id, $followUp->name);
+
+            throw $exception;
+        }
 
         FollowUpDeliveredActionEvent::dispatch($delivered);
 

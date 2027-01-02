@@ -12,11 +12,13 @@ use RefactorCircus\BoxOffice\Domains\Recovery\Data\ReleaseClaimsData;
 use RefactorCircus\BoxOffice\Domains\Recovery\Enums\RecoveryOutcome;
 use RefactorCircus\BoxOffice\Domains\Recovery\Events\ClaimsReleasedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Recovery\Events\ClaimsReleasingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Recovery\Events\ClaimsReleasingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Recovery\Exceptions\RecoveryRefusedException;
 use RefactorCircus\BoxOffice\Domains\Recovery\Models\RecoveryModel;
 use RefactorCircus\BoxOffice\Domains\Recovery\Support\RecoveryLog;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Release named claims of a terminal payment (AC 59,
@@ -39,7 +41,13 @@ final class ReleaseClaimsAction extends Action
     {
         ClaimsReleasingActionEvent::dispatch($payment->public_id, $data->keys, $data->apply);
 
-        $report = $this->perform($payment, $data);
+        try {
+            $report = $this->perform($payment, $data);
+        } catch (Throwable $exception) {
+            ClaimsReleasingFailedActionEvent::dispatch($exception, $payment->public_id, $data->keys, $data->apply);
+
+            throw $exception;
+        }
 
         ClaimsReleasedActionEvent::dispatch($report->recovery);
 

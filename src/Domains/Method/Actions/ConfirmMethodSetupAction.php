@@ -16,6 +16,7 @@ use RefactorCircus\BoxOffice\Domains\Method\Data\MethodSetupResult;
 use RefactorCircus\BoxOffice\Domains\Method\Enums\SetupStatus;
 use RefactorCircus\BoxOffice\Domains\Method\Events\MethodSetupConfirmedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Method\Events\MethodSetupConfirmingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Method\Events\MethodSetupConfirmingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Method\Exceptions\MethodSetupOutcomeUnknownException;
 use RefactorCircus\BoxOffice\Domains\Method\Models\MethodSetupModel;
 use RefactorCircus\BoxOffice\Support\Tables;
@@ -45,9 +46,17 @@ final class ConfirmMethodSetupAction extends Action
 
     protected function handle(MethodSetupModel $setup, ConfirmMethodSetupData $data): MethodSetupModel
     {
-        MethodSetupConfirmingActionEvent::dispatch($setup->public_id);
+        $announced = [$setup->public_id];
 
-        $setup = $this->perform($setup, $data);
+        MethodSetupConfirmingActionEvent::dispatch(...$announced);
+
+        try {
+            $setup = $this->perform($setup, $data);
+        } catch (Throwable $exception) {
+            MethodSetupConfirmingFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         MethodSetupConfirmedActionEvent::dispatch($setup);
 

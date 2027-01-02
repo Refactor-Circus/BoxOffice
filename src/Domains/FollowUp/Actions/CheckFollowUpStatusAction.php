@@ -13,6 +13,7 @@ use RefactorCircus\BoxOffice\Domains\FollowUp\Enums\FollowUpState;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Enums\Reconciliation;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Events\FollowUpStatusCheckedActionEvent;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Events\FollowUpStatusCheckingActionEvent;
+use RefactorCircus\BoxOffice\Domains\FollowUp\Events\FollowUpStatusCheckingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Models\FollowUpModel;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Services\FollowUps;
 use RefactorCircus\BoxOffice\Support\Tables;
@@ -56,7 +57,13 @@ final class CheckFollowUpStatusAction extends Action
     {
         FollowUpStatusCheckingActionEvent::dispatch($followUp->id, $followUp->name);
 
-        $checked = $this->perform($followUp);
+        try {
+            $checked = $this->perform($followUp);
+        } catch (Throwable $exception) {
+            FollowUpStatusCheckingFailedActionEvent::dispatch($exception, $followUp->id, $followUp->name);
+
+            throw $exception;
+        }
 
         FollowUpStatusCheckedActionEvent::dispatch($checked);
 

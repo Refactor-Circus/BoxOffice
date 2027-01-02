@@ -21,6 +21,7 @@ use RefactorCircus\BoxOffice\Domains\Method\Data\SetupMethodData;
 use RefactorCircus\BoxOffice\Domains\Method\Enums\MethodType;
 use RefactorCircus\BoxOffice\Domains\Method\Enums\SetupStatus;
 use RefactorCircus\BoxOffice\Domains\Method\Events\MethodSettingUpActionEvent;
+use RefactorCircus\BoxOffice\Domains\Method\Events\MethodSettingUpFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Method\Events\MethodSetUpActionEvent;
 use RefactorCircus\BoxOffice\Domains\Method\Exceptions\MethodSetupOutcomeUnknownException;
 use RefactorCircus\BoxOffice\Domains\Method\Models\MethodSetupModel;
@@ -70,9 +71,17 @@ final class SetupMethodAction extends Action
 
     protected function handle(SetupMethodData $data, Payer $payer, ?string $requestKey = null): MethodSetupModel
     {
-        MethodSettingUpActionEvent::dispatch($payer->type, $payer->id, $data->methodType());
+        $announced = [$payer->type, $payer->id, $data->methodType()];
 
-        $setup = $this->perform($data, $payer, $requestKey ?? $this->idempotency->requestKey());
+        MethodSettingUpActionEvent::dispatch(...$announced);
+
+        try {
+            $setup = $this->perform($data, $payer, $requestKey ?? $this->idempotency->requestKey());
+        } catch (Throwable $exception) {
+            MethodSettingUpFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         MethodSetUpActionEvent::dispatch($setup);
 

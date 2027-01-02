@@ -8,6 +8,7 @@ use Illuminate\Validation\ValidationException;
 use RefactorCircus\BoxOffice\Domains\Webhook\Enums\EventStatus;
 use RefactorCircus\BoxOffice\Domains\Webhook\Events\GatewayEventReplayedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Webhook\Events\GatewayEventReplayingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Webhook\Events\GatewayEventReplayingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Webhook\Models\GatewayEventModel;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
@@ -49,9 +50,17 @@ final class ReplayGatewayEventAction extends Action
      */
     protected function handle(GatewayEventModel $event, bool $force = false): GatewayEventModel
     {
-        GatewayEventReplayingActionEvent::dispatch($event->public_id, $force);
+        $announced = [$event->public_id, $force];
 
-        $event = $this->perform($event, $force);
+        GatewayEventReplayingActionEvent::dispatch(...$announced);
+
+        try {
+            $event = $this->perform($event, $force);
+        } catch (Throwable $exception) {
+            GatewayEventReplayingFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         GatewayEventReplayedActionEvent::dispatch($event);
 

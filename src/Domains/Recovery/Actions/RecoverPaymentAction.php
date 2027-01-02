@@ -14,6 +14,7 @@ use RefactorCircus\BoxOffice\Domains\Recovery\Data\RecoveryReport;
 use RefactorCircus\BoxOffice\Domains\Recovery\Enums\RecoveryOutcome;
 use RefactorCircus\BoxOffice\Domains\Recovery\Events\PaymentRecoveredActionEvent;
 use RefactorCircus\BoxOffice\Domains\Recovery\Events\PaymentRecoveringActionEvent;
+use RefactorCircus\BoxOffice\Domains\Recovery\Events\PaymentRecoveringFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Recovery\Exceptions\RecoveryRefusedException;
 use RefactorCircus\BoxOffice\Domains\Recovery\Models\RecoveryModel;
 use RefactorCircus\BoxOffice\Domains\Recovery\Support\GatewayView;
@@ -21,6 +22,7 @@ use RefactorCircus\BoxOffice\Domains\Recovery\Support\RecoveryGuard;
 use RefactorCircus\BoxOffice\Domains\Recovery\Support\RecoveryLog;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Settle a payment stuck `unknown`, `processing` or `requires_action` on an
@@ -61,9 +63,17 @@ final class RecoverPaymentAction extends Action
      */
     protected function handle(PaymentModel $payment, RecoveryData $data): RecoveryReport
     {
-        PaymentRecoveringActionEvent::dispatch($payment->public_id, $data->confirmation(), $data->apply);
+        $announced = [$payment->public_id, $data->confirmation(), $data->apply];
 
-        $report = $this->perform($payment, $data);
+        PaymentRecoveringActionEvent::dispatch(...$announced);
+
+        try {
+            $report = $this->perform($payment, $data);
+        } catch (Throwable $exception) {
+            PaymentRecoveringFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         PaymentRecoveredActionEvent::dispatch($report->recovery);
 

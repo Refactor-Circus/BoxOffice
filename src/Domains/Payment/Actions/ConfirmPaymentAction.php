@@ -18,6 +18,7 @@ use RefactorCircus\BoxOffice\Domains\Payment\Data\PaymentSnapshot;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\PaymentStatus;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentConfirmedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentConfirmingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentConfirmingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Exceptions\PaymentOutcomeUnknownException;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
 use RefactorCircus\BoxOffice\Support\Tables;
@@ -46,9 +47,17 @@ final class ConfirmPaymentAction extends Action
 
     protected function handle(PaymentModel $payment, ConfirmPaymentData $data): PaymentModel
     {
-        PaymentConfirmingActionEvent::dispatch(PaymentSnapshot::of($payment));
+        $announced = [PaymentSnapshot::of($payment)];
 
-        $payment = $this->perform($payment, $data);
+        PaymentConfirmingActionEvent::dispatch(...$announced);
+
+        try {
+            $payment = $this->perform($payment, $data);
+        } catch (Throwable $exception) {
+            PaymentConfirmingFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         PaymentConfirmedActionEvent::dispatch(PaymentSnapshot::of($payment));
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use RefactorCircus\BoxOffice\Exceptions\BoxOfficeException;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use RefactorCircus\Keystone\Contracts\ActionFailedEvent;
 use RefactorCircus\Keystone\Contracts\ActionFinishedEvent;
 use RefactorCircus\Keystone\Contracts\ActionStartingEvent;
 use RefactorCircus\Keystone\Contracts\ModelLifecycleEvent;
@@ -70,12 +71,13 @@ arch('events are final')
     ->classes()
     ->toBeFinal();
 
-arch('every event is a lifecycle event or one half of an action pair')
+arch('every event is a lifecycle event or an action\'s starting, finished or failed event')
     ->expect(fn (): array => array_values(array_filter(
         Arch::domainClasses('RefactorCircus\BoxOffice', BOX_OFFICE_DOMAINS, 'Events'),
         fn (string $event): bool => ! is_subclass_of($event, ModelLifecycleEvent::class)
             && ! is_subclass_of($event, ActionStartingEvent::class)
-            && ! is_subclass_of($event, ActionFinishedEvent::class),
+            && ! is_subclass_of($event, ActionFinishedEvent::class)
+            && ! is_subclass_of($event, ActionFailedEvent::class),
     )))
     ->toBeEmpty();
 
@@ -107,8 +109,8 @@ const BOX_OFFICE_READ_ACTIONS = [
     'ListRecoveriesAction',
 ];
 
-arch('every action dispatches a starting and a finished event')
-    ->expect(fn (): array => array_diff_key(Arch::actionEventGaps(BOX_OFFICE_DOMAINS.'/*/Actions/*.php'), array_flip(BOX_OFFICE_READ_ACTIONS)))
+arch('every action dispatches a starting, a finished and a failed event')
+    ->expect(fn (): array => array_diff_key(Arch::actionEventGaps(BOX_OFFICE_DOMAINS.'/*/Actions/*.php', failed: true), array_flip(BOX_OFFICE_READ_ACTIONS)))
     ->toBeEmpty();
 
 arch('read actions dispatch no events and write nothing')

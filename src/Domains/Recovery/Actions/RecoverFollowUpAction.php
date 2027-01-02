@@ -13,6 +13,7 @@ use RefactorCircus\BoxOffice\Domains\Recovery\Data\RecoveryReport;
 use RefactorCircus\BoxOffice\Domains\Recovery\Enums\RecoveryOutcome;
 use RefactorCircus\BoxOffice\Domains\Recovery\Events\FollowUpRecoveredActionEvent;
 use RefactorCircus\BoxOffice\Domains\Recovery\Events\FollowUpRecoveringActionEvent;
+use RefactorCircus\BoxOffice\Domains\Recovery\Events\FollowUpRecoveringFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Recovery\Exceptions\RecoveryRefusedException;
 use RefactorCircus\BoxOffice\Domains\Recovery\Models\RecoveryModel;
 use RefactorCircus\BoxOffice\Domains\Recovery\Support\GatewayView;
@@ -20,6 +21,7 @@ use RefactorCircus\BoxOffice\Domains\Recovery\Support\RecoveryGuard;
 use RefactorCircus\BoxOffice\Domains\Recovery\Support\RecoveryLog;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Settle a follow-up left `unknown` or `failed` on an operator's evidence
@@ -55,9 +57,17 @@ final class RecoverFollowUpAction extends Action
      */
     protected function handle(FollowUpModel $followUp, RecoveryData $data): RecoveryReport
     {
-        FollowUpRecoveringActionEvent::dispatch($followUp->id, $followUp->name, $data->confirmation(), $data->apply);
+        $announced = [$followUp->id, $followUp->name, $data->confirmation(), $data->apply];
 
-        $report = $this->perform($followUp, $data);
+        FollowUpRecoveringActionEvent::dispatch(...$announced);
+
+        try {
+            $report = $this->perform($followUp, $data);
+        } catch (Throwable $exception) {
+            FollowUpRecoveringFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         FollowUpRecoveredActionEvent::dispatch($report->recovery);
 

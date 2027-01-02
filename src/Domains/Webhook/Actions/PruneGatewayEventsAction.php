@@ -10,9 +10,11 @@ use Illuminate\Support\Carbon;
 use RefactorCircus\BoxOffice\Domains\Webhook\Enums\EventStatus;
 use RefactorCircus\BoxOffice\Domains\Webhook\Events\GatewayEventsPrunedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Webhook\Events\GatewayEventsPruningActionEvent;
+use RefactorCircus\BoxOffice\Domains\Webhook\Events\GatewayEventsPruningFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Webhook\Models\GatewayEventModel;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Clear the raw payload of gateway events stored more than
@@ -32,7 +34,13 @@ final class PruneGatewayEventsAction extends Action
 
         GatewayEventsPruningActionEvent::dispatch($before);
 
-        $pruned = $this->perform($before);
+        try {
+            $pruned = $this->perform($before);
+        } catch (Throwable $exception) {
+            GatewayEventsPruningFailedActionEvent::dispatch($exception, $before);
+
+            throw $exception;
+        }
 
         GatewayEventsPrunedActionEvent::dispatch($pruned);
 

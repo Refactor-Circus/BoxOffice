@@ -11,12 +11,14 @@ use RefactorCircus\BoxOffice\Domains\Method\Data\SaveMethodData;
 use RefactorCircus\BoxOffice\Domains\Method\Enums\SetupStatus;
 use RefactorCircus\BoxOffice\Domains\Method\Events\MethodSetupResultRecordedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Method\Events\MethodSetupResultRecordingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Method\Events\MethodSetupResultRecordingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Method\Models\MethodModel;
 use RefactorCircus\BoxOffice\Domains\Method\Models\MethodSetupModel;
 use RefactorCircus\BoxOffice\Domains\Payer\Models\CustomerModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\Agreement;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * The only writer of a method setup's `status` (AC 33). The synchronous
@@ -55,9 +57,17 @@ final class RecordMethodSetupResultAction extends Action
     {
         $result = $result instanceof GatewayResult ? MethodSetupResult::fromGateway($result) : $result;
 
-        MethodSetupResultRecordingActionEvent::dispatch($setup->public_id, $result->status);
+        $announced = [$setup->public_id, $result->status];
 
-        $setup = $this->perform($setup, $result);
+        MethodSetupResultRecordingActionEvent::dispatch(...$announced);
+
+        try {
+            $setup = $this->perform($setup, $result);
+        } catch (Throwable $exception) {
+            MethodSetupResultRecordingFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         MethodSetupResultRecordedActionEvent::dispatch($setup);
 

@@ -30,12 +30,14 @@ use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentRequiresActionActionE
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentRequiresCaptureActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentResultRecordedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentResultRecordingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentResultRecordingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentSucceededActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\ClaimModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\BoxOffice\Support\Transactions;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * The only writer of a payment's `status` (AC 22). The synchronous answer,
@@ -78,9 +80,17 @@ final class RecordPaymentResultAction extends Action
     {
         $result = $result instanceof GatewayResult ? PaymentResult::fromGateway($result, $payment->capture_method) : $result;
 
-        PaymentResultRecordingActionEvent::dispatch(PaymentSnapshot::of($payment), $result->status);
+        $announced = [PaymentSnapshot::of($payment), $result->status];
 
-        $recorded = $this->perform($payment, $result);
+        PaymentResultRecordingActionEvent::dispatch(...$announced);
+
+        try {
+            $recorded = $this->perform($payment, $result);
+        } catch (Throwable $exception) {
+            PaymentResultRecordingFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         PaymentResultRecordedActionEvent::dispatch(PaymentSnapshot::of($recorded->payment, $recorded->previous), $recorded->outcome);
 

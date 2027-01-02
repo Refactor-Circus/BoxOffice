@@ -9,9 +9,11 @@ use RefactorCircus\BoxOffice\Domains\FollowUp\Data\FollowUpOutcome;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Enums\FollowUpState;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Events\FollowUpOutcomeRecordedActionEvent;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Events\FollowUpOutcomeRecordingActionEvent;
+use RefactorCircus\BoxOffice\Domains\FollowUp\Events\FollowUpOutcomeRecordingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Models\FollowUpModel;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Record how one delivery of a follow-up went (AC 52), the only writer of a
@@ -39,7 +41,13 @@ final class RecordFollowUpOutcomeAction extends Action
     {
         FollowUpOutcomeRecordingActionEvent::dispatch($followUp->id, $outcome->kind, $attemptId);
 
-        $recorded = $this->perform($followUp, $outcome, $attemptId);
+        try {
+            $recorded = $this->perform($followUp, $outcome, $attemptId);
+        } catch (Throwable $exception) {
+            FollowUpOutcomeRecordingFailedActionEvent::dispatch($exception, $followUp->id, $outcome->kind, $attemptId);
+
+            throw $exception;
+        }
 
         FollowUpOutcomeRecordedActionEvent::dispatch($recorded);
 

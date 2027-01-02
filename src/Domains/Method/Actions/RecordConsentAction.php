@@ -7,9 +7,11 @@ namespace RefactorCircus\BoxOffice\Domains\Method\Actions;
 use RefactorCircus\BoxOffice\Domains\Method\Data\RecordConsentData;
 use RefactorCircus\BoxOffice\Domains\Method\Events\ConsentRecordedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Method\Events\ConsentRecordingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Method\Events\ConsentRecordingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Method\Models\ConsentModel;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Append one entry to the stored-credential consent ledger. Entries are
@@ -21,7 +23,13 @@ final class RecordConsentAction extends Action
     {
         ConsentRecordingActionEvent::dispatch($data->payerType, $data->payerId, $data->agreement, $data->source);
 
-        $consent = $this->perform($data);
+        try {
+            $consent = $this->perform($data);
+        } catch (Throwable $exception) {
+            ConsentRecordingFailedActionEvent::dispatch($exception, $data->payerType, $data->payerId, $data->agreement, $data->source);
+
+            throw $exception;
+        }
 
         ConsentRecordedActionEvent::dispatch($consent);
 

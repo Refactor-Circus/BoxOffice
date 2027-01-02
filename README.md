@@ -493,6 +493,7 @@ People see and act on their own payments and methods. While `box-office.authoriz
 | `box-office.events.replay` | Replay a stored gateway webhook event. | admin |
 | `box-office.audit.view` | Read BoxOffice's whole history in the audit log. | admin |
 | `box-office.operations.view` | See follow-ups and recovery runs across payments. | admin |
+| `box-office.spotlight` | `spotlight.enabled` | on |
 
 Rename an ability by pointing its key in `box-office.abilities` at another name; replace a policy in `box-office.policies`.
 
@@ -639,6 +640,24 @@ Event::listen(function (PaymentSucceededActionEvent $event): void {
 ```
 
 Put the listener on the queue (`ShouldQueue`) so a slow partner never holds up BoxOffice's transaction. `Impex::send()` returns a receipt; a failed delivery is a failed receipt, not an exception.
+
+## Failed actions and analytics
+
+Every action that fires an event when it starts and when it finishes also fires one when it fails: `...FailedActionEvent`, named after the starting event. It carries the exception first, then what the starting event carried, and the exception still reaches the caller. Failed events fire at once, not after a commit, since the action's own work was rolled back.
+
+```php
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCreatingFailedActionEvent;
+
+Event::listen(function (PaymentCreatingFailedActionEvent $event): void {
+    report_to_ops($event->exception);
+});
+```
+
+An exception often cannot be serialized, so in a queued listener copy what you need from it first. Listen for every failure in the suite with `RefactorCircus\Keystone\Contracts\ActionFailedEvent`.
+
+With `keen.failures` on, [Keen](https://github.com/Refactor-Circus/Keen) records failed actions in the audit log too, without the message or the input.
+
+With [Spotlight](https://github.com/Refactor-Circus/Spotlight) installed, the events named in `box-office.spotlight.events` are tracked for signed-in users. Set `BOX_OFFICE_SPOTLIGHT_ENABLED=false`, or turn off the `box-office.spotlight` flag, to stop. BoxOffice does not require Spotlight.
 
 ## Testing your app
 

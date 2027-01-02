@@ -18,12 +18,14 @@ use RefactorCircus\BoxOffice\Domains\Payment\Enums\ResultOutcome;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\RefundFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\RefundResultRecordedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\RefundResultRecordingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\RefundResultRecordingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\RefundSucceededActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\RefundModel;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\BoxOffice\Support\Transactions;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Record a refund's outcome (AC 30): the gateway's synchronous answer to
@@ -58,9 +60,17 @@ final class RecordRefundResultAction extends Action
 
     protected function handle(PaymentModel $payment, RefundResult $result, ?RefundModel $refund = null): RecordedRefundResult
     {
-        RefundResultRecordingActionEvent::dispatch(PaymentSnapshot::of($payment), $result->status, $result->reference);
+        $announced = [PaymentSnapshot::of($payment), $result->status, $result->reference];
 
-        $recorded = $this->perform($payment, $result, $refund);
+        RefundResultRecordingActionEvent::dispatch(...$announced);
+
+        try {
+            $recorded = $this->perform($payment, $result, $refund);
+        } catch (Throwable $exception) {
+            RefundResultRecordingFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         RefundResultRecordedActionEvent::dispatch($recorded->refund, $recorded->outcome);
 

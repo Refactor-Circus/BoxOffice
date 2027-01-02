@@ -30,6 +30,7 @@ use RefactorCircus\BoxOffice\Domains\Payment\Enums\SetupFutureUsage;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\StoredCredentialUsage;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCreatedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCreatingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCreatingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Exceptions\PaymentOutcomeUnknownException;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Services\PaymentReservations;
@@ -77,9 +78,17 @@ final class CreatePaymentAction extends Action
 
     protected function handle(CreatePaymentData $data, Payer $payer, ?Model $actor = null, Initiator $initiator = Initiator::Customer, ?string $requestKey = null): PaymentModel
     {
-        PaymentCreatingActionEvent::dispatch($data->payableType, $payer->type, $payer->id, $initiator, $data->storedMethodId());
+        $announced = [$data->payableType, $payer->type, $payer->id, $initiator, $data->storedMethodId()];
 
-        $payment = $this->perform($data, $payer, $actor, $initiator, $requestKey ?? $this->idempotency->requestKey());
+        PaymentCreatingActionEvent::dispatch(...$announced);
+
+        try {
+            $payment = $this->perform($data, $payer, $actor, $initiator, $requestKey ?? $this->idempotency->requestKey());
+        } catch (Throwable $exception) {
+            PaymentCreatingFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         PaymentCreatedActionEvent::dispatch(PaymentSnapshot::of($payment));
 

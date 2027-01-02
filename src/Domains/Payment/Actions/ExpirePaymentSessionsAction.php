@@ -11,8 +11,10 @@ use RefactorCircus\BoxOffice\Domains\Payment\Data\PaymentResult;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\PaymentStatus;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentSessionsExpiredActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentSessionsExpiringActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentSessionsExpiringFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Cancel payments still waiting in a client session older than
@@ -38,7 +40,13 @@ final class ExpirePaymentSessionsAction extends Action
 
         PaymentSessionsExpiringActionEvent::dispatch($before);
 
-        $expired = $this->perform($before);
+        try {
+            $expired = $this->perform($before);
+        } catch (Throwable $exception) {
+            PaymentSessionsExpiringFailedActionEvent::dispatch($exception, $before);
+
+            throw $exception;
+        }
 
         PaymentSessionsExpiredActionEvent::dispatch($expired);
 

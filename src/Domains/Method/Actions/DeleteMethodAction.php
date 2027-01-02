@@ -13,6 +13,7 @@ use RefactorCircus\BoxOffice\Domains\Gateway\Services\GatewayManager;
 use RefactorCircus\BoxOffice\Domains\Method\Contracts\MethodRemovalGuard;
 use RefactorCircus\BoxOffice\Domains\Method\Events\MethodDeletedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Method\Events\MethodDeletingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Method\Events\MethodDeletingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Method\Models\MethodModel;
 use RefactorCircus\BoxOffice\Domains\Payer\Data\Payer;
 use RefactorCircus\BoxOffice\Support\Tables;
@@ -46,9 +47,17 @@ final class DeleteMethodAction extends Action
 
     protected function handle(MethodModel $method): MethodModel
     {
-        MethodDeletingActionEvent::dispatch($method->public_id);
+        $announced = [$method->public_id];
 
-        $method = $this->perform($method);
+        MethodDeletingActionEvent::dispatch(...$announced);
+
+        try {
+            $method = $this->perform($method);
+        } catch (Throwable $exception) {
+            MethodDeletingFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         MethodDeletedActionEvent::dispatch($method);
 

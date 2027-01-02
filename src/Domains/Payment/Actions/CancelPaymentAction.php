@@ -19,6 +19,7 @@ use RefactorCircus\BoxOffice\Domains\Payment\Enums\CaptureStatus;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\PaymentStatus;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCancelRequestedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCancelRequestingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCancelRequestingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Exceptions\PaymentOutcomeUnknownException;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\CaptureModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
@@ -60,10 +61,18 @@ final class CancelPaymentAction extends Action
 
     protected function handle(PaymentModel $payment, CancelPaymentData $data): PaymentModel
     {
-        PaymentCancelRequestingActionEvent::dispatch(PaymentSnapshot::of($payment), $data->reason);
+        $announced = [PaymentSnapshot::of($payment), $data->reason];
 
-        $before = $payment->status;
-        $payment = $this->perform($payment, $data);
+        PaymentCancelRequestingActionEvent::dispatch(...$announced);
+
+        try {
+            $before = $payment->status;
+            $payment = $this->perform($payment, $data);
+        } catch (Throwable $exception) {
+            PaymentCancelRequestingFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         PaymentCancelRequestedActionEvent::dispatch(PaymentSnapshot::of($payment, $before));
 

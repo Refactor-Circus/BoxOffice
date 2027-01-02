@@ -25,6 +25,7 @@ use RefactorCircus\BoxOffice\Domains\Payment\Enums\SetupFutureUsage;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\StoredCredentialUsage;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentSessionCreatedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentSessionCreatingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentSessionCreatingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Exceptions\PaymentOutcomeUnknownException;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Services\PaymentReservations;
@@ -65,7 +66,13 @@ final class CreatePaymentSessionAction extends Action
     {
         PaymentSessionCreatingActionEvent::dispatch($data->payableType, $payer->type, $payer->id);
 
-        $payment = $this->perform($data, $payer, $actor, $requestKey ?? $this->idempotency->requestKey());
+        try {
+            $payment = $this->perform($data, $payer, $actor, $requestKey ?? $this->idempotency->requestKey());
+        } catch (Throwable $exception) {
+            PaymentSessionCreatingFailedActionEvent::dispatch($exception, $data->payableType, $payer->type, $payer->id);
+
+            throw $exception;
+        }
 
         PaymentSessionCreatedActionEvent::dispatch(PaymentSnapshot::of($payment));
 
