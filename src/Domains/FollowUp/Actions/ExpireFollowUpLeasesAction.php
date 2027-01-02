@@ -9,9 +9,11 @@ use Illuminate\Support\Carbon;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Enums\FollowUpState;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Events\FollowUpLeasesExpiredActionEvent;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Events\FollowUpLeasesExpiringActionEvent;
+use RefactorCircus\BoxOffice\Domains\FollowUp\Events\FollowUpLeasesExpiringFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Models\FollowUpModel;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Give up on deliveries that outlived their lease (AC 54): a follow-up
@@ -31,7 +33,13 @@ final class ExpireFollowUpLeasesAction extends Action
 
         FollowUpLeasesExpiringActionEvent::dispatch($now);
 
-        $expired = $this->perform($now);
+        try {
+            $expired = $this->perform($now);
+        } catch (Throwable $exception) {
+            FollowUpLeasesExpiringFailedActionEvent::dispatch($exception, $now);
+
+            throw $exception;
+        }
 
         FollowUpLeasesExpiredActionEvent::dispatch($expired);
 

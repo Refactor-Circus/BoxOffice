@@ -160,7 +160,7 @@ final class BoxOfficeAudit
 
         // Only while BoxOffice audits, known once every provider booted.
         $app->booted(static function () use ($app, $package): void {
-            if (! Keen::audits($package)) {
+            if (! Keen::mayAudit($package)) {
                 return;
             }
 

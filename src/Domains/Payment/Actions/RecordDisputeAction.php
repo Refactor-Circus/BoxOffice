@@ -14,6 +14,7 @@ use RefactorCircus\BoxOffice\Domains\Payment\Events\DisputeClosedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\DisputeOpenedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\DisputeRecordedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\DisputeRecordingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\DisputeRecordingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\DisputeUpdatedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\DisputeModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
@@ -21,6 +22,7 @@ use RefactorCircus\BoxOffice\Support\Money;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\BoxOffice\Support\Transactions;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Record what a gateway said about a dispute on a payment (AC 31). Only
@@ -45,9 +47,17 @@ final class RecordDisputeAction extends Action
 {
     protected function handle(PaymentModel $payment, DisputeNotice $notice): DisputeModel
     {
-        DisputeRecordingActionEvent::dispatch(PaymentSnapshot::of($payment), $notice);
+        $announced = [PaymentSnapshot::of($payment), $notice];
 
-        $dispute = $this->perform($payment, $notice);
+        DisputeRecordingActionEvent::dispatch(...$announced);
+
+        try {
+            $dispute = $this->perform($payment, $notice);
+        } catch (Throwable $exception) {
+            DisputeRecordingFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         DisputeRecordedActionEvent::dispatch($dispute);
 

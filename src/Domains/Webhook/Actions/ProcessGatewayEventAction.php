@@ -29,6 +29,7 @@ use RefactorCircus\BoxOffice\Domains\Webhook\Enums\EventCategory;
 use RefactorCircus\BoxOffice\Domains\Webhook\Enums\EventStatus;
 use RefactorCircus\BoxOffice\Domains\Webhook\Events\GatewayEventProcessedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Webhook\Events\GatewayEventProcessingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Webhook\Events\GatewayEventProcessingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Webhook\Models\GatewayEventModel;
 use RefactorCircus\BoxOffice\Domains\Webhook\Support\StoredNotification;
 use RefactorCircus\BoxOffice\Support\Money;
@@ -95,9 +96,17 @@ final class ProcessGatewayEventAction extends Action
      */
     protected function handle(GatewayEventModel $event): GatewayEventModel
     {
-        GatewayEventProcessingActionEvent::dispatch($event->public_id, $event->category);
+        $announced = [$event->public_id, $event->category];
 
-        $event = $this->perform($event);
+        GatewayEventProcessingActionEvent::dispatch(...$announced);
+
+        try {
+            $event = $this->perform($event);
+        } catch (Throwable $exception) {
+            GatewayEventProcessingFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         GatewayEventProcessedActionEvent::dispatch($event);
 

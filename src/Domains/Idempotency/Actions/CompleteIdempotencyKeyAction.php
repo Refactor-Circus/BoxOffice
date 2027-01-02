@@ -7,9 +7,11 @@ namespace RefactorCircus\BoxOffice\Domains\Idempotency\Actions;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Data\CompleteIdempotencyKeyData;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Events\IdempotencyKeyCompletedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Events\IdempotencyKeyCompletingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Idempotency\Events\IdempotencyKeyCompletingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Models\IdempotencyKeyModel;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Store a finished request's response under its idempotency key and lift
@@ -21,7 +23,13 @@ final class CompleteIdempotencyKeyAction extends Action
     {
         IdempotencyKeyCompletingActionEvent::dispatch($idempotencyKey, $data);
 
-        $this->perform($idempotencyKey, $data);
+        try {
+            $this->perform($idempotencyKey, $data);
+        } catch (Throwable $exception) {
+            IdempotencyKeyCompletingFailedActionEvent::dispatch($exception, $idempotencyKey, $data);
+
+            throw $exception;
+        }
 
         IdempotencyKeyCompletedActionEvent::dispatch($idempotencyKey);
 

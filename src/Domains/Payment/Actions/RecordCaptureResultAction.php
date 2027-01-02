@@ -17,10 +17,12 @@ use RefactorCircus\BoxOffice\Domains\Payment\Enums\PaymentStatus;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\ResultOutcome;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\CaptureResultRecordedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\CaptureResultRecordingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\CaptureResultRecordingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\CaptureModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Record a capture's outcome (AC 28): the gateway's synchronous answer to
@@ -61,9 +63,17 @@ final class RecordCaptureResultAction extends Action
 
     protected function handle(PaymentModel $payment, CaptureResult $result, ?CaptureModel $capture = null): RecordedCaptureResult
     {
-        CaptureResultRecordingActionEvent::dispatch(PaymentSnapshot::of($payment), $result->status, $result->reference);
+        $announced = [PaymentSnapshot::of($payment), $result->status, $result->reference];
 
-        $recorded = $this->perform($payment, $result, $capture);
+        CaptureResultRecordingActionEvent::dispatch(...$announced);
+
+        try {
+            $recorded = $this->perform($payment, $result, $capture);
+        } catch (Throwable $exception) {
+            CaptureResultRecordingFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         CaptureResultRecordedActionEvent::dispatch($recorded->capture, $recorded->outcome);
 

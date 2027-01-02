@@ -10,9 +10,11 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Events\IdempotencyKeysPrunedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Events\IdempotencyKeysPruningActionEvent;
+use RefactorCircus\BoxOffice\Domains\Idempotency\Events\IdempotencyKeysPruningFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Models\IdempotencyKeyModel;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Delete idempotency keys past their `expires_at`, and locks (abandoned
@@ -32,7 +34,13 @@ final class PruneIdempotencyKeysAction extends Action
 
         IdempotencyKeysPruningActionEvent::dispatch($now);
 
-        $pruned = $this->perform($now);
+        try {
+            $pruned = $this->perform($now);
+        } catch (Throwable $exception) {
+            IdempotencyKeysPruningFailedActionEvent::dispatch($exception, $now);
+
+            throw $exception;
+        }
 
         IdempotencyKeysPrunedActionEvent::dispatch($pruned);
 

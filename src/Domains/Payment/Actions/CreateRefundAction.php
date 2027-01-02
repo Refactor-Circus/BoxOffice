@@ -21,6 +21,7 @@ use RefactorCircus\BoxOffice\Domains\Payment\Enums\Origin;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\RefundStatus;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\RefundCreatedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\RefundCreatingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\RefundCreatingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Exceptions\PaymentOutcomeUnknownException;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\RefundModel;
@@ -66,9 +67,17 @@ final class CreateRefundAction extends Action
 
     protected function handle(PaymentModel $payment, CreateRefundData $data, ?Model $actor = null, ?string $requestKey = null): RefundModel
     {
-        RefundCreatingActionEvent::dispatch(PaymentSnapshot::of($payment), self::requested($payment, $data), $data->reason);
+        $announced = [PaymentSnapshot::of($payment), self::requested($payment, $data), $data->reason];
 
-        $refund = $this->perform($payment, $data, $actor, $requestKey ?? $this->idempotency->requestKey());
+        RefundCreatingActionEvent::dispatch(...$announced);
+
+        try {
+            $refund = $this->perform($payment, $data, $actor, $requestKey ?? $this->idempotency->requestKey());
+        } catch (Throwable $exception) {
+            RefundCreatingFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         RefundCreatedActionEvent::dispatch($refund);
 

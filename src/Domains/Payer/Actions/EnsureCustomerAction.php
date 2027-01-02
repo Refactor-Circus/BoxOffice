@@ -15,10 +15,12 @@ use RefactorCircus\BoxOffice\Domains\Payer\Contracts\CustomerReferences;
 use RefactorCircus\BoxOffice\Domains\Payer\Data\Payer;
 use RefactorCircus\BoxOffice\Domains\Payer\Events\CustomerEnsuredActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payer\Events\CustomerEnsuringActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payer\Events\CustomerEnsuringFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payer\Models\CustomerModel;
 use RefactorCircus\BoxOffice\Support\PublicId;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * The payer's customer in a gateway scope, found or created, returned
@@ -46,9 +48,17 @@ final class EnsureCustomerAction extends Action
 
     protected function handle(Payer $payer, Gateway $gateway): CustomerModel
     {
-        CustomerEnsuringActionEvent::dispatch($payer->type, $payer->id, $gateway->scope());
+        $announced = [$payer->type, $payer->id, $gateway->scope()];
 
-        $customer = $this->perform($payer, $gateway);
+        CustomerEnsuringActionEvent::dispatch(...$announced);
+
+        try {
+            $customer = $this->perform($payer, $gateway);
+        } catch (Throwable $exception) {
+            CustomerEnsuringFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         CustomerEnsuredActionEvent::dispatch($customer);
 

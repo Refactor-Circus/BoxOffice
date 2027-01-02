@@ -11,6 +11,7 @@ use RefactorCircus\BoxOffice\Domains\Gateway\Data\GatewayNotification;
 use RefactorCircus\BoxOffice\Domains\Webhook\Enums\EventStatus;
 use RefactorCircus\BoxOffice\Domains\Webhook\Events\GatewayEventsRecordedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Webhook\Events\GatewayEventsRecordingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Webhook\Events\GatewayEventsRecordingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Webhook\Jobs\ProcessGatewayEventJob;
 use RefactorCircus\BoxOffice\Domains\Webhook\Models\GatewayEventModel;
 use RefactorCircus\BoxOffice\Domains\Webhook\Support\NotificationAmounts;
@@ -44,9 +45,17 @@ final class RecordGatewayEventsAction extends Action
      */
     protected function handle(Gateway $gateway, array $notifications): array
     {
-        GatewayEventsRecordingActionEvent::dispatch($gateway->name(), count($notifications));
+        $announced = [$gateway->name(), count($notifications)];
 
-        $stored = $this->perform($gateway, $notifications);
+        GatewayEventsRecordingActionEvent::dispatch(...$announced);
+
+        try {
+            $stored = $this->perform($gateway, $notifications);
+        } catch (Throwable $exception) {
+            GatewayEventsRecordingFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         GatewayEventsRecordedActionEvent::dispatch($gateway->name(), array_map(static fn (GatewayEventModel $event): string => $event->public_id, $stored));
 

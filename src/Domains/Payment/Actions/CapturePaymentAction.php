@@ -22,6 +22,7 @@ use RefactorCircus\BoxOffice\Domains\Payment\Enums\Origin;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\PaymentStatus;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCapturedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCapturingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCapturingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Exceptions\PaymentOutcomeUnknownException;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\CaptureModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
@@ -67,10 +68,18 @@ final class CapturePaymentAction extends Action
 
     protected function handle(PaymentModel $payment, CapturePaymentData $data, ?Model $actor = null, ?string $requestKey = null): CaptureModel
     {
-        PaymentCapturingActionEvent::dispatch(PaymentSnapshot::of($payment), self::requested($payment, $data), $data->final);
+        $announced = [PaymentSnapshot::of($payment), self::requested($payment, $data), $data->final];
 
-        $before = $payment->status;
-        $capture = $this->perform($payment, $data, $actor, $requestKey ?? $this->idempotency->requestKey());
+        PaymentCapturingActionEvent::dispatch(...$announced);
+
+        try {
+            $before = $payment->status;
+            $capture = $this->perform($payment, $data, $actor, $requestKey ?? $this->idempotency->requestKey());
+        } catch (Throwable $exception) {
+            PaymentCapturingFailedActionEvent::dispatch($exception, ...$announced);
+
+            throw $exception;
+        }
 
         PaymentCapturedActionEvent::dispatch(PaymentSnapshot::of($payment, $before), $capture);
 

@@ -13,6 +13,7 @@ use RefactorCircus\BoxOffice\Domains\Gateway\Services\GatewayManager;
 use RefactorCircus\BoxOffice\Domains\Payment\Enums\PaymentStatus;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\UnknownPaymentsResolvedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Events\UnknownPaymentsResolvingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\UnknownPaymentsResolvingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\PaymentModel;
 use RefactorCircus\Keystone\Actions\Action;
 use Throwable;
@@ -40,7 +41,13 @@ final class ResolveUnknownPaymentsAction extends Action
 
         UnknownPaymentsResolvingActionEvent::dispatch($before);
 
-        $resolved = $this->perform($before);
+        try {
+            $resolved = $this->perform($before);
+        } catch (Throwable $exception) {
+            UnknownPaymentsResolvingFailedActionEvent::dispatch($exception, $before);
+
+            throw $exception;
+        }
 
         UnknownPaymentsResolvedActionEvent::dispatch($resolved);
 

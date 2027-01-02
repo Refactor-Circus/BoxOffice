@@ -9,9 +9,11 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use RefactorCircus\BoxOffice\Domains\Recovery\Events\EncryptionRotatedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Recovery\Events\EncryptionRotatingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Recovery\Events\EncryptionRotatingFailedActionEvent;
 use RefactorCircus\BoxOffice\Support\Encryption\KeyRing;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Re-encrypt every encrypted column under the current key and recompute
@@ -72,7 +74,13 @@ final class RotateEncryptionAction extends Action
 
         EncryptionRotatingActionEvent::dispatch($chunk);
 
-        $counts = $this->perform($chunk);
+        try {
+            $counts = $this->perform($chunk);
+        } catch (Throwable $exception) {
+            EncryptionRotatingFailedActionEvent::dispatch($exception, $chunk);
+
+            throw $exception;
+        }
 
         EncryptionRotatedActionEvent::dispatch($counts);
 

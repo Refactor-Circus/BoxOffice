@@ -6,6 +6,10 @@ use RefactorCircus\BoxOffice\Domains\FollowUp\Models\FollowUpModel;
 use RefactorCircus\BoxOffice\Domains\FollowUp\Policies\FollowUpPolicy;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Models\IdempotencyKeyModel;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Policies\IdempotencyKeyPolicy;
+use RefactorCircus\BoxOffice\Domains\Method\Events\ConsentRecordedActionEvent;
+use RefactorCircus\BoxOffice\Domains\Method\Events\MethodDeletedActionEvent;
+use RefactorCircus\BoxOffice\Domains\Method\Events\MethodSavedActionEvent;
+use RefactorCircus\BoxOffice\Domains\Method\Events\MethodSetUpActionEvent;
 use RefactorCircus\BoxOffice\Domains\Method\Models\ConsentModel;
 use RefactorCircus\BoxOffice\Domains\Method\Models\MethodModel;
 use RefactorCircus\BoxOffice\Domains\Method\Models\MethodSetupModel;
@@ -14,6 +18,13 @@ use RefactorCircus\BoxOffice\Domains\Method\Policies\MethodPolicy;
 use RefactorCircus\BoxOffice\Domains\Method\Policies\MethodSetupPolicy;
 use RefactorCircus\BoxOffice\Domains\Payer\Models\CustomerModel;
 use RefactorCircus\BoxOffice\Domains\Payer\Policies\CustomerPolicy;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCanceledActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCancelRequestedActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCapturedActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentConfirmedActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentCreatedActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\PaymentSessionCreatedActionEvent;
+use RefactorCircus\BoxOffice\Domains\Payment\Events\RefundCreatedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\CaptureModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\ClaimModel;
 use RefactorCircus\BoxOffice\Domains\Payment\Models\DisputeModel;
@@ -669,10 +680,50 @@ return [
     | enabled: On by default (BOX_OFFICE_AUDIT_ENABLED). Off, Keen records
     |          nothing of BoxOffice's and the history route answers 404.
     |
+    | With Laravel Pennant, `audit.enabled` is only the starting value of the
+    | `box-office.keen` flag, which then decides, for everyone.
+    |
     */
 
     'audit' => [
         'enabled' => filter_var(env('BOX_OFFICE_AUDIT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Spotlight
+    |--------------------------------------------------------------------------
+    |
+    | refactor-circus/spotlight, the suite's analytics, tracks these events
+    | for signed-in users when it is installed. Without it, nothing reads
+    | this section.
+    |
+    | enabled: On by default (BOX_OFFICE_SPOTLIGHT_ENABLED). With Laravel Pennant
+    |          this is only the starting value of `box-office.spotlight`.
+    | events:  The events to track, by class, and the name of each in your
+    |          analytics. Each stores the keys of its models and its enums,
+    |          numbers and booleans, never text. Remove a line to stop
+    |          tracking it, or add any other event of BoxOffice's, such as a
+    |          failed one (`...FailedActionEvent`). `spotlight.events` in
+    |          Spotlight's own config wins over this list.
+    |
+    */
+
+    'spotlight' => [
+        'enabled' => filter_var(env('BOX_OFFICE_SPOTLIGHT_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'events' => [
+            MethodSavedActionEvent::class => 'Payment Method Saved',
+            MethodDeletedActionEvent::class => 'Payment Method Deleted',
+            MethodSetUpActionEvent::class => 'Payment Method Set Up',
+            PaymentSessionCreatedActionEvent::class => 'Payment Session Created',
+            PaymentCreatedActionEvent::class => 'Payment Created',
+            PaymentConfirmedActionEvent::class => 'Payment Confirmed',
+            PaymentCapturedActionEvent::class => 'Payment Captured',
+            PaymentCancelRequestedActionEvent::class => 'Payment Cancel Requested',
+            PaymentCanceledActionEvent::class => 'Payment Canceled',
+            RefundCreatedActionEvent::class => 'Refund Created',
+            ConsentRecordedActionEvent::class => 'Consent Recorded',
+        ],
     ],
 
     /*

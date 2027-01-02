@@ -11,9 +11,11 @@ use RefactorCircus\BoxOffice\Domains\Webhook\Enums\EventCategory;
 use RefactorCircus\BoxOffice\Domains\Webhook\Enums\EventStatus;
 use RefactorCircus\BoxOffice\Domains\Webhook\Events\UnmatchedTokenEventsReconciledActionEvent;
 use RefactorCircus\BoxOffice\Domains\Webhook\Events\UnmatchedTokenEventsReconcilingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Webhook\Events\UnmatchedTokenEventsReconcilingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Webhook\Models\GatewayEventModel;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Hand token events nobody claimed to an operator (AC 38): a token event
@@ -32,7 +34,13 @@ final class ReconcileUnmatchedTokenEventsAction extends Action
 
         UnmatchedTokenEventsReconcilingActionEvent::dispatch($before);
 
-        $count = $this->perform($before);
+        try {
+            $count = $this->perform($before);
+        } catch (Throwable $exception) {
+            UnmatchedTokenEventsReconcilingFailedActionEvent::dispatch($exception, $before);
+
+            throw $exception;
+        }
 
         UnmatchedTokenEventsReconciledActionEvent::dispatch($count);
 

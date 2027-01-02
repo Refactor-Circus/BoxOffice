@@ -9,9 +9,11 @@ use Illuminate\Support\Carbon;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Data\ReserveIdempotencyKeyData;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Events\IdempotencyKeyReservedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Events\IdempotencyKeyReservingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Idempotency\Events\IdempotencyKeyReservingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Idempotency\Models\IdempotencyKeyModel;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Reserve an idempotency key for a request: insert its row, locked, unless
@@ -31,7 +33,13 @@ final class ReserveIdempotencyKeyAction extends Action
     {
         IdempotencyKeyReservingActionEvent::dispatch($data);
 
-        $idempotencyKey = $this->perform($data);
+        try {
+            $idempotencyKey = $this->perform($data);
+        } catch (Throwable $exception) {
+            IdempotencyKeyReservingFailedActionEvent::dispatch($exception, $data);
+
+            throw $exception;
+        }
 
         IdempotencyKeyReservedActionEvent::dispatch($idempotencyKey);
 

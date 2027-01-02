@@ -7,11 +7,13 @@ namespace RefactorCircus\BoxOffice\Domains\Method\Actions;
 use RefactorCircus\BoxOffice\Domains\Method\Data\SaveMethodData;
 use RefactorCircus\BoxOffice\Domains\Method\Events\MethodSavedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Method\Events\MethodSavingActionEvent;
+use RefactorCircus\BoxOffice\Domains\Method\Events\MethodSavingFailedActionEvent;
 use RefactorCircus\BoxOffice\Domains\Method\Models\MethodModel;
 use RefactorCircus\BoxOffice\Domains\Payer\Models\CustomerModel;
 use RefactorCircus\BoxOffice\Support\Encryption\BlindIndex;
 use RefactorCircus\BoxOffice\Support\Tables;
 use RefactorCircus\Keystone\Actions\Action;
+use Throwable;
 
 /**
  * Save a gateway token as the customer's stored method, under the
@@ -37,7 +39,13 @@ final class SaveMethodAction extends Action
     {
         MethodSavingActionEvent::dispatch($customer->public_id, $data->type);
 
-        $method = $this->perform($customer, $data);
+        try {
+            $method = $this->perform($customer, $data);
+        } catch (Throwable $exception) {
+            MethodSavingFailedActionEvent::dispatch($exception, $customer->public_id, $data->type);
+
+            throw $exception;
+        }
 
         MethodSavedActionEvent::dispatch($method);
 
