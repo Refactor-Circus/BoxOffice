@@ -43,7 +43,7 @@ it('requires exactly Guardian 4, Keen 4 and Keystone 4 among the suite packages 
 
     expect(array_keys($suite))->toBe(['refactor-circus/guardian', 'refactor-circus/keen', 'refactor-circus/keystone'])
         ->and($suite['refactor-circus/guardian'])->toBe('^4.0')
-        ->and($suite['refactor-circus/keen'])->toBe('^4.0')
+        ->and($suite['refactor-circus/keen'])->toBe('^4.1')
         ->and($suite['refactor-circus/keystone'])->toBe('^4.1');
 });
 

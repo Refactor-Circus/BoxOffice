@@ -9,7 +9,7 @@ use RefactorCircus\BoxOffice\Mcp\Concerns\WriteTool;
 use RefactorCircus\Keystone\Features\Features;
 
 it('defines a flag for each of its features', function (): void {
-    expect(Feature::defined())->toContain('box-office.api', 'box-office.mcp', 'box-office.webhooks', 'box-office.cards', 'box-office.bank-accounts', 'box-office.follow-up-status', 'box-office.mcp-writes');
+    expect(Feature::defined())->toContain('box-office.api', 'box-office.mcp', 'box-office.history.api', 'box-office.history.mcp', 'box-office.cortex', 'box-office.webhooks', 'box-office.cards', 'box-office.bank-accounts', 'box-office.follow-up-status', 'box-office.mcp-writes');
 });
 
 it('answers 404 on the public webhook route, before anything else runs, while its flag is off', function (): void {

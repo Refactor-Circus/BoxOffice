@@ -23,7 +23,7 @@ php artisan vendor:publish --tag=box-office-migrations
 php artisan migrate
 ```
 
-BoxOffice requires [Keystone](https://github.com/Refactor-Circus/Keystone) `^4.0`, Keen `^4.0` and Guardian `^4.0` (the release with action approvals), and installs them with itself. It does not load its migrations itself: publish them (and Keen's, and Guardian's as Guardian's README says) and `migrate` runs them with your own. Set `box-office.tables` and `box-office.database.connection` before migrating if you want other names or another database.
+BoxOffice requires [Keystone](https://github.com/Refactor-Circus/Keystone) `^4.1`, Keen `^4.1` and Guardian `^4.0` (the release with action approvals), and installs them with itself. It does not load its migrations itself: publish them (and Keen's, and Guardian's as Guardian's README says) and `migrate` runs them with your own. Set `box-office.tables` and `box-office.database.connection` before migrating if you want other names or another database.
 
 The API signs in with Passport by default (`box-office.routes.middleware` is `['api', 'auth:api']`); run Passport's one-time install if your app has not. BoxOffice's jobs run on your queue (`box-office.queue`) and its sweeps on your scheduler (see [Schedule](#schedule)): run a queue worker and `schedule:run` in production.
 
@@ -67,6 +67,9 @@ Every section of `config/box-office.php` carries a banner explaining it. The sec
 | `box-office.queue` | `connection` and `queue` of BoxOffice's jobs (null: your defaults). |
 | `box-office.routes` | The JSON API: `enabled` (on), `prefix` (`box-office`), `middleware` (`['api', 'auth:api']`). |
 | `box-office.mcp` | `web.enabled`, `web.route` (`mcp/box-office`), `web.middleware`; `local.enabled`, `local.handle`; `writes.enabled`. |
+| `box-office.history.api` | `keen.history.routes` | on | The route that lists this package's history, served through Keen |
+| `box-office.history.mcp` | `keen.history.mcp` | on | The history tool on the MCP server |
+| `box-office.cortex` | `cortex.enabled` | on | Offering the MCP server and its tools to agents, with Cortex installed. One value for everyone |
 | `box-office.guardian` | `enabled` (on) and `refund_threshold` (minor units per currency). |
 | `box-office.authorization` | `enabled` (on): check policies and abilities. |
 | `box-office.abilities` | The ability name behind each key the policies ask. |
