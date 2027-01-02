@@ -67,9 +67,6 @@ Every section of `config/box-office.php` carries a banner explaining it. The sec
 | `box-office.queue` | `connection` and `queue` of BoxOffice's jobs (null: your defaults). |
 | `box-office.routes` | The JSON API: `enabled` (on), `prefix` (`box-office`), `middleware` (`['api', 'auth:api']`). |
 | `box-office.mcp` | `web.enabled`, `web.route` (`mcp/box-office`), `web.middleware`; `local.enabled`, `local.handle`; `writes.enabled`. |
-| `box-office.history.api` | `keen.history.routes` | on | The route that lists this package's history, served through Keen |
-| `box-office.history.mcp` | `keen.history.mcp` | on | The history tool on the MCP server |
-| `box-office.cortex` | `cortex.enabled` | on | Offering the MCP server and its tools to agents, with Cortex installed. One value for everyone |
 | `box-office.guardian` | `enabled` (on) and `refund_threshold` (minor units per currency). |
 | `box-office.authorization` | `enabled` (on): check policies and abilities. |
 | `box-office.abilities` | The ability name behind each key the policies ask. |
@@ -112,6 +109,9 @@ Each of these can be turned on and off. With [Laravel Pennant](https://laravel.c
 |---|---|---|---|
 | `box-office.api` | `routes.enabled` | on | The JSON API |
 | `box-office.mcp` | `mcp.web.enabled` | on | The web MCP server |
+| `box-office.history.api` | `keen.history.routes` | on | The route that lists this package's history, served through Keen |
+| `box-office.history.mcp` | `keen.history.mcp` | on | The history tool on the MCP server |
+| `box-office.cortex` | `cortex.enabled` | on | Offering the MCP server and its tools to agents, with Cortex installed. One value for everyone |
 | `box-office.webhooks` | `webhooks.enabled` | on | The public gateway webhook routes |
 | `box-office.cards` | `methods.card.enabled` | on | Saving cards |
 | `box-office.bank-accounts` | `methods.bank_account.enabled` | on | Saving bank accounts |
